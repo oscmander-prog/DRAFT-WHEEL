@@ -5,10 +5,15 @@ import sys
 import requests
 
 # --- CONFIGURATION ---
-LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")  # Replace with your league ID
+LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "12345")  # Replace with your league ID
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 LAST_MC_FILE = "last_mc_gw.txt"
 NUM_SIMULATIONS = 10000
+
+# --- REALISM & CHAOS TUNING ---
+VARIANCE_MULTIPLIER = 1.35   # Widens week-to-week score swings (higher = more chaotic)
+WHEEL_DISASTER_CHANCE = 0.08 # 8% chance per match of a wheel/mistake disaster dip
+SKILL_WEIGHT = 4.5           # How strongly table history (PPG vs league avg) adjusts projected score
 
 def get_current_gw():
     game = requests.get("https://draft.premierleague.com/api/game").json()
@@ -65,29 +70,51 @@ def run_monte_carlo():
         else:
             remaining_fixtures.append((e1, e2))
 
-    # Calculate each team's scoring mean & standard deviation
+    # League-wide baseline stats
     all_scores = [s for lst in scores_by_team.values() for s in lst]
     league_mean = sum(all_scores) / len(all_scores) if all_scores else 42.0
     league_std = (
         math.sqrt(sum((x - league_mean) ** 2 for x in all_scores) / len(all_scores))
         if len(all_scores) > 1
-        else 11.0
+        else 12.0
     )
+
+    # League-wide average points per game (usually ~1.35 - 1.45)
+    total_league_pts = sum(base_pts.values())
+    total_games_played = sum(len(v) for v in scores_by_team.values())
+    avg_table_ppg = total_league_pts / total_games_played if total_games_played > 0 else 1.4
 
     team_stats = {}
     for eid in team_ids:
         sc = scores_by_team[eid]
-        if len(sc) >= 3:
-            mean = sum(sc) / len(sc)
-            var = sum((x - mean) ** 2 for x in sc) / len(sc)
-            # Blend slightly with league std to avoid wild overfitting early on
-            std = (math.sqrt(var) * 0.7) + (league_std * 0.3)
-        elif sc:
-            mean = (sum(sc) / len(sc)) * 0.7 + league_mean * 0.3
-            std = league_std
+        played = len(sc)
+
+        if played >= 5:
+            season_mean = sum(sc) / played
+            recent_mean = sum(sc[-5:]) / 5
+            base_score_mean = (season_mean * 0.50) + (recent_mean * 0.50)
+
+            var = sum((x - season_mean) ** 2 for x in sc) / played
+            raw_std = (math.sqrt(var) * 0.7) + (league_std * 0.3)
+        elif played > 0:
+            base_score_mean = (sum(sc) / played) * 0.7 + league_mean * 0.3
+            raw_std = league_std
         else:
-            mean, std = league_mean, league_std
-        team_stats[eid] = (mean, max(std, 6.0))
+            base_score_mean = league_mean
+            raw_std = league_std
+
+        # Weight heavily by actual table history (rewards consistent winners, penalises bad decision-makers)
+        if played > 0:
+            team_table_ppg = base_pts[eid] / played
+            # Smoothly scales so early-season small sample sizes don't break it
+            confidence = min(played / 12.0, 1.0)
+            skill_adj = (team_table_ppg - avg_table_ppg) * SKILL_WEIGHT * confidence
+        else:
+            skill_adj = 0.0
+
+        adjusted_mean = max(15.0, base_score_mean + skill_adj)
+        adjusted_std = max(raw_std * VARIANCE_MULTIPLIER, 10.0)
+        team_stats[eid] = (adjusted_mean, adjusted_std)
 
     # Track simulation outcomes
     first_place = {eid: 0 for eid in team_ids}
@@ -102,9 +129,15 @@ def run_monte_carlo():
         for e1, e2 in remaining_fixtures:
             m1, s1 = team_stats[e1]
             m2, s2 = team_stats[e2]
-            # Round simulated gameweek scores like real FPL points
+
             sc1 = max(0, round(random.gauss(m1, s1)))
             sc2 = max(0, round(random.gauss(m2, s2)))
+
+            # Random "Wheel of Doom" / bad captaincy / bench disaster dip
+            if random.random() < WHEEL_DISASTER_CHANCE:
+                sc1 = max(0, sc1 - random.randint(8, 18))
+            if random.random() < WHEEL_DISASTER_CHANCE:
+                sc2 = max(0, sc2 - random.randint(8, 18))
 
             sim_pf[e1] += sc1
             sim_pf[e2] += sc2
@@ -117,7 +150,6 @@ def run_monte_carlo():
                 sim_pts[e1] += 1
                 sim_pts[e2] += 1
 
-        # Sort by League Points, then Total Points For (official FPL Draft tiebreaker)
         ranked = sorted(team_ids, key=lambda eid: (sim_pts[eid], sim_pf[eid]), reverse=True)
 
         first_place[ranked[0]] += 1
@@ -127,7 +159,6 @@ def run_monte_carlo():
         for eid in team_ids:
             sum_final_pts[eid] += sim_pts[eid]
 
-    # Sort output by Title %, then projected points
     display_order = sorted(
         team_ids,
         key=lambda eid: (first_place[eid], sum_final_pts[eid]),
@@ -151,7 +182,7 @@ def run_monte_carlo():
             {
                 "title": f"GW{current_gw} Season Odds ({NUM_SIMULATIONS:,} sims)",
                 "description": "\n".join(lines),
-                "color": 0x04F5FF,  # Premier League cyan
+                "color": 0x04F5FF,
                 "footer": {"text": f"{len(remaining_fixtures)} fixtures remaining"},
             }
         ],
