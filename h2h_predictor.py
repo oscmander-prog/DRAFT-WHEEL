@@ -4,7 +4,7 @@ import sys
 import requests
 
 # --- CONFIGURATION ---
-LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")  # Replace with your league ID
+LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 LAST_PREDICTED_FILE = "last_predicted_gw.txt"
 
@@ -97,17 +97,42 @@ def get_availability_factor(player):
 
     return 1.0
 
+def calculate_player_base_score(p):
+    """Blends Player Form, PPG, ICT Index per 90, and xGI/Defensive underlying stats."""
+    form = float(p.get("form") or 0.0)
+    ppg = float(p.get("points_per_game") or 0.0)
+    minutes = float(p.get("minutes") or 0.0)
+    element_type = p.get("element_type", 3)  # 1=GKP, 2=DEF, 3=MID, 4=FWD
+
+    # Convert cumulative stats to per-90 rates (safely)
+    nineties = max(minutes / 90.0, 1.0)
+    ict_per_90 = float(p.get("ict_index") or 0.0) / nineties
+    # Typical strong player ICT/90 is ~6-12; scale so it sits roughly on the FPL points scale
+    ict_scaled = min(ict_per_90 * 0.55, 8.0)
+
+    if element_type in (1, 2):  # GKP & DEF: reward low expected goals conceded & clean sheets
+        xgc_per_90 = float(p.get("expected_goals_conceded") or 1.4) / nineties
+        cs_bonus = max(0.0, 2.2 - xgc_per_90) * 1.6
+        xgi_per_90 = float(p.get("expected_goal_involvements") or 0.0) / nineties
+        underlying = min(cs_bonus + (xgi_per_90 * 4.0), 8.0)
+    else:  # MID & FWD: reward expected goal involvements
+        xgi_per_90 = float(p.get("expected_goal_involvements") or 0.0) / nineties
+        goal_mult = 5.0 if element_type == 3 else 4.0
+        underlying = min(xgi_per_90 * goal_mult, 9.0)
+
+    # Squad strength player score blend
+    return (form * 0.45) + (ppg * 0.25) + (ict_scaled * 0.20) + (underlying * 0.10)
+
 def predict_matchups():
     current_gw, is_finished, waivers_processed = get_game_status()
     if not should_run(current_gw, is_finished, waivers_processed):
         sys.exit(0)
 
-    # 1. Fetch player stats (form, PPG, club, availability)
+    # 1. Fetch player stats
     static_data = requests.get("https://draft.premierleague.com/api/bootstrap-static").json()
     player_stats = {
         p["id"]: {
-            "form": float(p.get("form") or 0.0),
-            "ppg": float(p.get("points_per_game") or 0.0),
+            "base_expected": calculate_player_base_score(p),
             "team": p.get("team"),
             "availability": get_availability_factor(p),
         }
@@ -117,7 +142,7 @@ def predict_matchups():
     # 2. Fetch fixture difficulty & blank/double GW multipliers
     fx_mults = get_fixture_multipliers(current_gw)
 
-    # 3. Fetch league details (standings, teams, and all H2H fixtures/results)
+    # 3. Fetch league details
     league = requests.get(f"https://draft.premierleague.com/api/league/{LEAGUE_ID}/details").json()
     entries = {
         e["id"]: f"{e['player_first_name']} {e['player_last_name']}"
@@ -141,7 +166,7 @@ def predict_matchups():
                 recent_scores[e2].append(p2)
                 score_diffs.append(p1 - p2)
 
-    # Calculate actual league standard deviation of score differences
+    # Real league variance for odds
     if len(score_diffs) >= 5:
         mean_diff = sum(score_diffs) / len(score_diffs)
         var_diff = sum((d - mean_diff) ** 2 for d in score_diffs) / len(score_diffs)
@@ -154,7 +179,7 @@ def predict_matchups():
         if not team_id:
             return 40.0
 
-        # A. Current squad projection with injuries, FDR, and Blank/Double GWs
+        # A. Current squad projection (80% weight)
         picks_url = f"https://draft.premierleague.com/api/entry/{team_id}/event/{current_gw}"
         picks_data = requests.get(picks_url).json()
         picks = sorted(picks_data.get("picks", []), key=lambda x: x.get("position", 15))
@@ -166,11 +191,10 @@ def predict_matchups():
         for p in picks:
             st = player_stats.get(
                 p["element"],
-                {"form": 2.0, "ppg": 2.0, "team": None, "availability": 1.0},
+                {"base_expected": 2.5, "team": None, "availability": 1.0},
             )
-            base_expected = (st["form"] * 0.65) + (st["ppg"] * 0.35)
+            base_expected = st["base_expected"]
 
-            # Apply Blank (0.0), Single (~1.0), or Double (~2.0) + FDR multiplier
             if fx_mults and st["team"] is not None:
                 fx_factor = fx_mults.get(st["team"], 0.0)
             else:
@@ -181,7 +205,6 @@ def predict_matchups():
 
             if p.get("position", 12) <= 11:
                 starters_proj.append(player_expected)
-                # Track how much starting slot probability is missing (for auto-subbing)
                 if fx_factor == 0.0:
                     missing_starter_prob += 1.0
                 else:
@@ -199,20 +222,20 @@ def predict_matchups():
             squad_proj += b_exp * use
             sub_budget -= use
 
-        # B. Season average score from standings
+        # B. Manager season average (10% weight)
         st_row = standings.get(league_entry_id, {})
         played = max(len(recent_scores.get(league_entry_id, [])), 1)
         season_avg = st_row.get("points_for", 40.0 * played) / played
 
-        # C. Recent 4-GW scoring form
+        # C. Manager recent 4-GW form (10% weight)
         last_4 = recent_scores.get(league_entry_id, [])[-4:]
         form_avg = sum(last_4) / len(last_4) if last_4 else season_avg
 
-        # D. Small table position adjustment (-1.5 to +1.5 pts)
+        # D. Minor league position nudge (-0.75 to +0.75 pts)
         rank = st_row.get("rank", num_teams / 2)
-        rank_adj = ((num_teams - rank) / num_teams - 0.5) * 3.0
+        rank_adj = ((num_teams - rank) / num_teams - 0.5) * 1.5
 
-        return (squad_proj * 0.60) + (season_avg * 0.25) + (form_avg * 0.15) + rank_adj
+        return (squad_proj * 0.80) + (season_avg * 0.10) + (form_avg * 0.10) + rank_adj
 
     # 4. Build minimal Discord output
     gw_matches = [m for m in all_matches if m["event"] == current_gw]
@@ -258,5 +281,4 @@ def predict_matchups():
     print(f"Posted GW{current_gw} H2H predictions!")
 
 if __name__ == "__main__":
-    predict_matchups()
     predict_matchups()
