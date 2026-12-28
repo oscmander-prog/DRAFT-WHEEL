@@ -59,8 +59,8 @@ def generate_roast(manager_name, team_name, player_info, current_gw):
         f"In Gameweek {current_gw}, manager {manager_name} (team name: '{team_name}') just spun the wheel and "
         f"was forced to drop {player_info['name']} ({player_info['position']}, {player_info['club']}), "
         f"who has {player_info['points']} total points and {player_info['form']} form this season.\n\n"
-        f"Write ONE short, funny, punchy roast (max 2 sentences) mocking their luck or teasing them about losing this specific player. "
-        f"Do not use quotes, hashtags, or emojis. Just return the roast."
+        f"Write ONE short, funny, punchy roast (max 2 sentences) mocking their luck or teasing them about losing this specific player. If the player is low on form, be particularly harsh. "
+        f"Do not use quotes, hashtags, or emojis. Just return the roast. "
     )
 
     try:
