@@ -2,8 +2,8 @@ name: FPL H2H Matchup Predictor
 
 on:
   schedule:
-    # Runs at 12:00 UTC every day; only posts once per new Gameweek
-    - cron: '0 12 * * *'
+    # Checks every hour; only posts once right after a new Gameweek starts
+    - cron: '0 * * * *'
   workflow_dispatch:
 
 permissions:
