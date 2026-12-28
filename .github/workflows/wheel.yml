@@ -2,8 +2,12 @@ name: FPL Draft Wheel of Doom
 
 on:
   schedule:
-    - cron: '30 22 * * 1'
-  workflow_dispatch:
+    # Checks every night at 22:30 UTC (only spins once a GW is finished)
+    - cron: '30 22 * * *'
+  workflow_dispatch: # Manual button still forces an immediate spin anytime
+
+permissions:
+  contents: write
 
 jobs:
   spin:
@@ -17,4 +21,13 @@ jobs:
       - env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: python wheel_of_doom.py
+      - name: Save last spun Gameweek
+        run: |
+          if [ -f last_gw.txt ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add last_gw.txt
+            git diff --staged --quiet || (git commit -m "Update last spun GW" && git push)
+          fi
