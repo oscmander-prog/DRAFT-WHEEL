@@ -5,7 +5,7 @@ import sys
 import requests
 
 # --- CONFIGURATION ---
-LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "12345")  # Replace with your league ID
+LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")  # Replace with your league ID
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 LAST_MC_FILE = "last_mc_gw.txt"
 NUM_SIMULATIONS = 10000
