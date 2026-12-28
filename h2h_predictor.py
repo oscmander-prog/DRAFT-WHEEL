@@ -1,5 +1,6 @@
 import math
 import os
+import random
 import sys
 import requests
 
@@ -8,7 +9,6 @@ LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 LAST_PREDICTED_FILE = "last_predicted_gw.txt"
 
-# FDR multipliers (1 = easiest fixture, 5 = hardest fixture)
 FDR_MULTIPLIERS = {
     1: 1.20,
     2: 1.12,
@@ -18,8 +18,10 @@ FDR_MULTIPLIERS = {
 }
 
 def normal_cdf(x):
-    """Cumulative distribution function for a standard normal distribution."""
     return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+def to_odds(prob):
+    return max(1.01, round(1.0 / max(prob, 0.01), 2))
 
 def get_game_status():
     game = requests.get("https://draft.premierleague.com/api/game").json()
@@ -32,15 +34,12 @@ def get_game_status():
 def should_run(current_gw, is_finished, waivers_processed):
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
         return True
-
     if is_finished:
         print(f"GW{current_gw} is already finished. Waiting for next GW to start.")
         return False
-
     if not waivers_processed:
         print(f"GW{current_gw} waivers not processed yet. Waiting.")
         return False
-
     if os.path.exists(LAST_PREDICTED_FILE):
         with open(LAST_PREDICTED_FILE, "r") as f:
             if f.read().strip() == str(current_gw):
@@ -53,74 +52,54 @@ def mark_done(current_gw):
         f.write(str(current_gw))
 
 def get_fixture_multipliers(current_gw):
-    """Returns a dict mapping Premier League team_id -> sum of FDR multipliers for this GW.
-    0.0 = Blank GW, ~1.0 = Single GW, ~2.0 = Double GW.
-    """
     try:
         fixtures = requests.get(
             f"https://fantasy.premierleague.com/api/fixtures/?event={current_gw}"
         ).json()
     except Exception:
         return {}
-
     if not isinstance(fixtures, list):
         return {}
-
     multipliers = {}
     for fx in fixtures:
-        team_h = fx.get("team_h")
-        team_a = fx.get("team_a")
-        h_diff = fx.get("team_h_difficulty", 3)
-        a_diff = fx.get("team_a_difficulty", 3)
-
+        team_h, team_a = fx.get("team_h"), fx.get("team_a")
+        h_diff, a_diff = fx.get("team_h_difficulty", 3), fx.get("team_a_difficulty", 3)
         if team_h is not None:
             multipliers[team_h] = multipliers.get(team_h, 0.0) + FDR_MULTIPLIERS.get(h_diff, 1.0)
         if team_a is not None:
             multipliers[team_a] = multipliers.get(team_a, 0.0) + FDR_MULTIPLIERS.get(a_diff, 1.0)
-
     return multipliers
 
 def get_availability_factor(player):
-    """Returns 0.0 to 1.0 probability of playing based on injury/suspension flags."""
     status = player.get("status", "a")
-    if status in ("i", "s", "u", "n"):  # injured, suspended, unavailable, not in squad
-        chance = player.get("chance_of_playing_this_round")
-        if chance is None:
-            chance = player.get("chance_of_playing_next_round")
-        return float(chance) / 100.0 if chance is not None else 0.0
-
     chance = player.get("chance_of_playing_this_round")
     if chance is None:
         chance = player.get("chance_of_playing_next_round")
+    if status in ("i", "s", "u", "n"):
+        return float(chance) / 100.0 if chance is not None else 0.0
     if chance is not None:
         return float(chance) / 100.0
-
     return 1.0
 
 def calculate_player_base_score(p):
-    """Blends Player Form, PPG, ICT Index per 90, and xGI/Defensive underlying stats."""
     form = float(p.get("form") or 0.0)
     ppg = float(p.get("points_per_game") or 0.0)
     minutes = float(p.get("minutes") or 0.0)
-    element_type = p.get("element_type", 3)  # 1=GKP, 2=DEF, 3=MID, 4=FWD
-
-    # Convert cumulative stats to per-90 rates (safely)
+    element_type = p.get("element_type", 3)
     nineties = max(minutes / 90.0, 1.0)
     ict_per_90 = float(p.get("ict_index") or 0.0) / nineties
-    # Typical strong player ICT/90 is ~6-12; scale so it sits roughly on the FPL points scale
     ict_scaled = min(ict_per_90 * 0.55, 8.0)
 
-    if element_type in (1, 2):  # GKP & DEF: reward low expected goals conceded & clean sheets
+    if element_type in (1, 2):
         xgc_per_90 = float(p.get("expected_goals_conceded") or 1.4) / nineties
         cs_bonus = max(0.0, 2.2 - xgc_per_90) * 1.6
         xgi_per_90 = float(p.get("expected_goal_involvements") or 0.0) / nineties
         underlying = min(cs_bonus + (xgi_per_90 * 4.0), 8.0)
-    else:  # MID & FWD: reward expected goal involvements
+    else:
         xgi_per_90 = float(p.get("expected_goal_involvements") or 0.0) / nineties
         goal_mult = 5.0 if element_type == 3 else 4.0
         underlying = min(xgi_per_90 * goal_mult, 9.0)
 
-    # Squad strength player score blend
     return (form * 0.45) + (ppg * 0.25) + (ict_scaled * 0.20) + (underlying * 0.10)
 
 def predict_matchups():
@@ -128,7 +107,6 @@ def predict_matchups():
     if not should_run(current_gw, is_finished, waivers_processed):
         sys.exit(0)
 
-    # 1. Fetch player stats
     static_data = requests.get("https://draft.premierleague.com/api/bootstrap-static").json()
     player_stats = {
         p["id"]: {
@@ -139,17 +117,13 @@ def predict_matchups():
         for p in static_data["elements"]
     }
 
-    # 2. Fetch fixture difficulty & blank/double GW multipliers
     fx_mults = get_fixture_multipliers(current_gw)
-
-    # 3. Fetch league details
     league = requests.get(f"https://draft.premierleague.com/api/league/{LEAGUE_ID}/details").json()
     entries = {
-        e["id"]: f"{e['player_first_name']} {e['player_last_name']}"
+        e["id"]: e["player_first_name"]
         for e in league["league_entries"]
     }
     entry_to_team_id = {e["id"]: e["entry_id"] for e in league["league_entries"]}
-
     standings = {s["league_entry"]: s for s in league.get("standings", [])}
     num_teams = max(len(entries), 1)
 
@@ -166,7 +140,6 @@ def predict_matchups():
                 recent_scores[e2].append(p2)
                 score_diffs.append(p1 - p2)
 
-    # Real league variance for odds
     if len(score_diffs) >= 5:
         mean_diff = sum(score_diffs) / len(score_diffs)
         var_diff = sum((d - mean_diff) ** 2 for d in score_diffs) / len(score_diffs)
@@ -174,12 +147,13 @@ def predict_matchups():
     else:
         std_diff = 14.0
 
+    team_std = std_diff / math.sqrt(2.0)
+
     def project_score(league_entry_id):
         team_id = entry_to_team_id.get(league_entry_id)
         if not team_id:
             return 40.0
 
-        # A. Current squad projection (80% weight)
         picks_url = f"https://draft.premierleague.com/api/entry/{team_id}/event/{current_gw}"
         picks_data = requests.get(picks_url).json()
         picks = sorted(picks_data.get("picks", []), key=lambda x: x.get("position", 15))
@@ -193,26 +167,16 @@ def predict_matchups():
                 p["element"],
                 {"base_expected": 2.5, "team": None, "availability": 1.0},
             )
-            base_expected = st["base_expected"]
-
-            if fx_mults and st["team"] is not None:
-                fx_factor = fx_mults.get(st["team"], 0.0)
-            else:
-                fx_factor = 1.0
-
+            fx_factor = fx_mults.get(st["team"], 0.0) if (fx_mults and st["team"] is not None) else 1.0
             avail = st["availability"]
-            player_expected = base_expected * fx_factor * avail
+            player_expected = st["base_expected"] * fx_factor * avail
 
             if p.get("position", 12) <= 11:
                 starters_proj.append(player_expected)
-                if fx_factor == 0.0:
-                    missing_starter_prob += 1.0
-                else:
-                    missing_starter_prob += (1.0 - avail)
+                missing_starter_prob += 1.0 if fx_factor == 0.0 else (1.0 - avail)
             else:
                 bench_proj.append(player_expected)
 
-        # Auto-sub value from best available bench spots proportional to missing starters
         squad_proj = sum(starters_proj)
         sub_budget = missing_starter_prob
         for b_exp in bench_proj:
@@ -222,55 +186,98 @@ def predict_matchups():
             squad_proj += b_exp * use
             sub_budget -= use
 
-        # B. Manager season average (10% weight)
         st_row = standings.get(league_entry_id, {})
         played = max(len(recent_scores.get(league_entry_id, [])), 1)
         season_avg = st_row.get("points_for", 40.0 * played) / played
-
-        # C. Manager recent 4-GW form (10% weight)
         last_4 = recent_scores.get(league_entry_id, [])[-4:]
         form_avg = sum(last_4) / len(last_4) if last_4 else season_avg
-
-        # D. Minor league position nudge (-0.75 to +0.75 pts)
         rank = st_row.get("rank", num_teams / 2)
         rank_adj = ((num_teams - rank) / num_teams - 0.5) * 1.5
 
         return (squad_proj * 0.80) + (season_avg * 0.10) + (form_avg * 0.10) + rank_adj
 
-    # 4. Build minimal Discord output
     gw_matches = [m for m in all_matches if m["event"] == current_gw]
     if not gw_matches:
         print(f"No fixtures found for GW{current_gw}.")
         sys.exit(0)
 
+    proj_map = {eid: project_score(eid) for eid in entries}
     lines = []
+
     for m in gw_matches:
         e1, e2 = m["league_entry_1"], m["league_entry_2"]
         name1, name2 = entries.get(e1, "TBD"), entries.get(e2, "TBD")
-
-        proj1 = project_score(e1)
-        proj2 = project_score(e2)
-
+        proj1, proj2 = proj_map[e1], proj_map[e2]
         score1, score2 = round(proj1), round(proj2)
 
+        # 1. Head-to-Head Win Odds (ML)
         win_prob1 = normal_cdf((proj1 - proj2) / std_diff)
-        win_prob2 = 1.0 - win_prob1
+        odds1, odds2 = to_odds(win_prob1), to_odds(1.0 - win_prob1)
 
-        odds1 = max(1.01, round(1.0 / max(win_prob1, 0.01), 2))
-        odds2 = max(1.01, round(1.0 / max(win_prob2, 0.01), 2))
+        # 2. Over/Under Total Points (nearest .5 line)
+        total_proj = proj1 + proj2
+        ou_line = round(total_proj) + 0.5 if total_proj >= round(total_proj) else round(total_proj) - 0.5
+        under_prob = normal_cdf((ou_line - total_proj) / std_diff)
+        o_odds, u_odds = to_odds(1.0 - under_prob), to_odds(under_prob)
+
+        # 3. Point Spread (nearest .5)
+        spread = round((proj1 - proj2) * 2) / 2
+        if spread == round(spread):
+            spread += 0.5 if proj1 >= proj2 else -0.5
+        sp_prob1 = normal_cdf(((proj1 - proj2) - spread) / std_diff)
+        sp_odds1, sp_odds2 = to_odds(sp_prob1), to_odds(1.0 - sp_prob1)
+        sp_label1 = f"{-spread:+.1f}"
+        sp_label2 = f"{spread:+.1f}"
 
         lines.append(
             f"**{name1}** {score1} - {score2} **{name2}**\n"
-            f"`{odds1:.2f}`  |  `{odds2:.2f}`"
+            f"ML: `{odds1:.2f}` | `{odds2:.2f}`\n"
+            f"O/U {ou_line:.1f}: `{o_odds:.2f}` | `{u_odds:.2f}`\n"
+            f"Spread ({sp_label1} / {sp_label2}): `{sp_odds1:.2f}` | `{sp_odds2:.2f}`"
         )
+
+    # 4. Top & Lowest Scorer of the Week Odds (5,000 sims)
+    top_counts = {eid: 0 for eid in entries}
+    low_counts = {eid: 0 for eid in entries}
+    sims = 5000
+    for _ in range(sims):
+        sim_scores = {eid: random.gauss(proj_map[eid], team_std) for eid in entries}
+        best_eid = max(sim_scores, key=sim_scores.get)
+        worst_eid = min(sim_scores, key=sim_scores.get)
+        top_counts[best_eid] += 1
+        low_counts[worst_eid] += 1
+
+    top_order = sorted(entries.keys(), key=lambda eid: top_counts[eid], reverse=True)
+    top_lines = [
+        f"{entries[eid]} `{to_odds(top_counts[eid] / sims):.2f}`"
+        for eid in top_order
+    ]
+
+    low_order = sorted(entries.keys(), key=lambda eid: low_counts[eid], reverse=True)
+    low_lines = [
+        f"{entries[eid]} `{to_odds(low_counts[eid] / sims):.2f}`"
+        for eid in low_order
+    ]
 
     payload = {
         "username": "FPL H2H Predictor",
         "embeds": [
             {
-                "title": f"GW{current_gw} Predictions",
+                "title": f"GW{current_gw} Odds Board",
                 "description": "\n\n".join(lines),
                 "color": 0x00FF85,
+                "fields": [
+                    {
+                        "name": "Top Scorer of GW",
+                        "value": "  •  ".join(top_lines),
+                        "inline": False,
+                    },
+                    {
+                        "name": "Lowest Scorer of GW",
+                        "value": "  •  ".join(low_lines),
+                        "inline": False,
+                    },
+                ],
             }
         ],
     }
@@ -278,7 +285,7 @@ def predict_matchups():
     resp = requests.post(DISCORD_WEBHOOK_URL, json=payload)
     resp.raise_for_status()
     mark_done(current_gw)
-    print(f"Posted GW{current_gw} H2H predictions!")
+    print(f"Posted GW{current_gw} H2H odds board!")
 
 if __name__ == "__main__":
     predict_matchups()
