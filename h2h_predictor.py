@@ -4,9 +4,18 @@ import sys
 import requests
 
 # --- CONFIGURATION ---
-LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")  # Replace with your number from league_set
+LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "12345")  # Replace with your league ID
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 LAST_PREDICTED_FILE = "last_predicted_gw.txt"
+
+# FDR multipliers (1 = easiest fixture, 5 = hardest fixture)
+FDR_MULTIPLIERS = {
+    1: 1.20,
+    2: 1.12,
+    3: 1.00,
+    4: 0.90,
+    5: 0.80,
+}
 
 def normal_cdf(x):
     """Cumulative distribution function for a standard normal distribution."""
@@ -21,11 +30,9 @@ def get_game_status():
     )
 
 def should_run(current_gw, is_finished, waivers_processed):
-    # Manual "Run workflow" button always runs immediately
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
         return True
 
-    # Only run when the Gameweek has started (not finished) and waivers are done
     if is_finished:
         print(f"GW{current_gw} is already finished. Waiting for next GW to start.")
         return False
@@ -45,22 +52,72 @@ def mark_done(current_gw):
     with open(LAST_PREDICTED_FILE, "w") as f:
         f.write(str(current_gw))
 
+def get_fixture_multipliers(current_gw):
+    """Returns a dict mapping Premier League team_id -> sum of FDR multipliers for this GW.
+    0.0 = Blank GW, ~1.0 = Single GW, ~2.0 = Double GW.
+    """
+    try:
+        fixtures = requests.get(
+            f"https://fantasy.premierleague.com/api/fixtures/?event={current_gw}"
+        ).json()
+    except Exception:
+        return {}
+
+    if not isinstance(fixtures, list):
+        return {}
+
+    multipliers = {}
+    for fx in fixtures:
+        team_h = fx.get("team_h")
+        team_a = fx.get("team_a")
+        h_diff = fx.get("team_h_difficulty", 3)
+        a_diff = fx.get("team_a_difficulty", 3)
+
+        if team_h is not None:
+            multipliers[team_h] = multipliers.get(team_h, 0.0) + FDR_MULTIPLIERS.get(h_diff, 1.0)
+        if team_a is not None:
+            multipliers[team_a] = multipliers.get(team_a, 0.0) + FDR_MULTIPLIERS.get(a_diff, 1.0)
+
+    return multipliers
+
+def get_availability_factor(player):
+    """Returns 0.0 to 1.0 probability of playing based on injury/suspension flags."""
+    status = player.get("status", "a")
+    if status in ("i", "s", "u", "n"):  # injured, suspended, unavailable, not in squad
+        chance = player.get("chance_of_playing_this_round")
+        if chance is None:
+            chance = player.get("chance_of_playing_next_round")
+        return float(chance) / 100.0 if chance is not None else 0.0
+
+    chance = player.get("chance_of_playing_this_round")
+    if chance is None:
+        chance = player.get("chance_of_playing_next_round")
+    if chance is not None:
+        return float(chance) / 100.0
+
+    return 1.0
+
 def predict_matchups():
     current_gw, is_finished, waivers_processed = get_game_status()
     if not should_run(current_gw, is_finished, waivers_processed):
         sys.exit(0)
 
-    # 1. Fetch player stats (form & PPG)
+    # 1. Fetch player stats (form, PPG, club, availability)
     static_data = requests.get("https://draft.premierleague.com/api/bootstrap-static").json()
     player_stats = {
         p["id"]: {
             "form": float(p.get("form") or 0.0),
             "ppg": float(p.get("points_per_game") or 0.0),
+            "team": p.get("team"),
+            "availability": get_availability_factor(p),
         }
         for p in static_data["elements"]
     }
 
-    # 2. Fetch league details (standings, teams, and all H2H fixtures/results)
+    # 2. Fetch fixture difficulty & blank/double GW multipliers
+    fx_mults = get_fixture_multipliers(current_gw)
+
+    # 3. Fetch league details (standings, teams, and all H2H fixtures/results)
     league = requests.get(f"https://draft.premierleague.com/api/league/{LEAGUE_ID}/details").json()
     entries = {
         e["id"]: f"{e['player_first_name']} {e['player_last_name']}"
@@ -68,35 +125,79 @@ def predict_matchups():
     }
     entry_to_team_id = {e["id"]: e["entry_id"] for e in league["league_entries"]}
 
-    # Standings data (table rank & total points for)
     standings = {s["league_entry"]: s for s in league.get("standings", [])}
     num_teams = max(len(entries), 1)
 
-    # Historical matches for recent form (last 4 played GWs)
     all_matches = league.get("matches", [])
     recent_scores = {eid: [] for eid in entries}
+    score_diffs = []
+
     for m in all_matches:
         if m.get("finished"):
             e1, e2 = m["league_entry_1"], m["league_entry_2"]
-            recent_scores[e1].append(m["league_entry_1_points"])
-            recent_scores[e2].append(m["league_entry_2_points"])
+            p1, p2 = m["league_entry_1_points"], m["league_entry_2_points"]
+            if e1 in recent_scores and e2 in recent_scores:
+                recent_scores[e1].append(p1)
+                recent_scores[e2].append(p2)
+                score_diffs.append(p1 - p2)
+
+    # Calculate actual league standard deviation of score differences
+    if len(score_diffs) >= 5:
+        mean_diff = sum(score_diffs) / len(score_diffs)
+        var_diff = sum((d - mean_diff) ** 2 for d in score_diffs) / len(score_diffs)
+        std_diff = max(8.0, math.sqrt(var_diff))
+    else:
+        std_diff = 14.0
 
     def project_score(league_entry_id):
         team_id = entry_to_team_id.get(league_entry_id)
         if not team_id:
             return 40.0
 
-        # A. Current squad projection (starting 11 weighted heavier than bench)
+        # A. Current squad projection with injuries, FDR, and Blank/Double GWs
         picks_url = f"https://draft.premierleague.com/api/entry/{team_id}/event/{current_gw}"
         picks_data = requests.get(picks_url).json()
-        picks = picks_data.get("picks", [])
-        squad_proj = 0.0
+        picks = sorted(picks_data.get("picks", []), key=lambda x: x.get("position", 15))
+
+        starters_proj = []
+        bench_proj = []
+        missing_starter_prob = 0.0
+
         for p in picks:
-            st = player_stats.get(p["element"], {"form": 2.0, "ppg": 2.0})
-            player_expected = (st["form"] * 0.65) + (st["ppg"] * 0.35)
-            # Positions 1-11 are starters; 12-15 are bench
-            weight = 1.0 if p.get("position", 12) <= 11 else 0.1
-            squad_proj += player_expected * weight
+            st = player_stats.get(
+                p["element"],
+                {"form": 2.0, "ppg": 2.0, "team": None, "availability": 1.0},
+            )
+            base_expected = (st["form"] * 0.65) + (st["ppg"] * 0.35)
+
+            # Apply Blank (0.0), Single (~1.0), or Double (~2.0) + FDR multiplier
+            if fx_mults and st["team"] is not None:
+                fx_factor = fx_mults.get(st["team"], 0.0)
+            else:
+                fx_factor = 1.0
+
+            avail = st["availability"]
+            player_expected = base_expected * fx_factor * avail
+
+            if p.get("position", 12) <= 11:
+                starters_proj.append(player_expected)
+                # Track how much starting slot probability is missing (for auto-subbing)
+                if fx_factor == 0.0:
+                    missing_starter_prob += 1.0
+                else:
+                    missing_starter_prob += (1.0 - avail)
+            else:
+                bench_proj.append(player_expected)
+
+        # Auto-sub value from best available bench spots proportional to missing starters
+        squad_proj = sum(starters_proj)
+        sub_budget = missing_starter_prob
+        for b_exp in bench_proj:
+            if sub_budget <= 0:
+                break
+            use = min(1.0, sub_budget)
+            squad_proj += b_exp * use
+            sub_budget -= use
 
         # B. Season average score from standings
         st_row = standings.get(league_entry_id, {})
@@ -113,16 +214,13 @@ def predict_matchups():
 
         return (squad_proj * 0.60) + (season_avg * 0.25) + (form_avg * 0.15) + rank_adj
 
-    # 3. Build minimal Discord fields for this Gameweek's fixtures
+    # 4. Build minimal Discord output
     gw_matches = [m for m in all_matches if m["event"] == current_gw]
     if not gw_matches:
         print(f"No fixtures found for GW{current_gw}.")
         sys.exit(0)
 
     lines = []
-    # Standard deviation of FPL weekly score differences (~14 pts)
-    std_diff = 14.0
-
     for m in gw_matches:
         e1, e2 = m["league_entry_1"], m["league_entry_2"]
         name1, name2 = entries.get(e1, "TBD"), entries.get(e2, "TBD")
@@ -132,11 +230,9 @@ def predict_matchups():
 
         score1, score2 = round(proj1), round(proj2)
 
-        # Win probabilities via normal distribution on point difference
         win_prob1 = normal_cdf((proj1 - proj2) / std_diff)
         win_prob2 = 1.0 - win_prob1
 
-        # Convert to decimal odds (clamped to avoid absurd values)
         odds1 = max(1.01, round(1.0 / max(win_prob1, 0.01), 2))
         odds2 = max(1.01, round(1.0 / max(win_prob2, 0.01), 2))
 
@@ -162,4 +258,5 @@ def predict_matchups():
     print(f"Posted GW{current_gw} H2H predictions!")
 
 if __name__ == "__main__":
+    predict_matchups()
     predict_matchups()
