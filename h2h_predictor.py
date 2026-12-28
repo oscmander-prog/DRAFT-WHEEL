@@ -196,6 +196,9 @@ def predict_matchups():
 
         return (squad_proj * 0.80) + (season_avg * 0.10) + (form_avg * 0.10) + rank_adj
 
+    def get_ou_line(proj):
+        return round(proj) + 0.5 if proj >= round(proj) else round(proj) - 0.5
+
     gw_matches = [m for m in all_matches if m["event"] == current_gw]
     if not gw_matches:
         print(f"No fixtures found for GW{current_gw}.")
@@ -210,54 +213,49 @@ def predict_matchups():
         proj1, proj2 = proj_map[e1], proj_map[e2]
         score1, score2 = round(proj1), round(proj2)
 
-        # 1. Head-to-Head Win Odds (ML)
+        # 1. Match odds
         win_prob1 = normal_cdf((proj1 - proj2) / std_diff)
         odds1, odds2 = to_odds(win_prob1), to_odds(1.0 - win_prob1)
 
-        # 2. Over/Under Total Points (nearest .5 line)
-        total_proj = proj1 + proj2
-        ou_line = round(total_proj) + 0.5 if total_proj >= round(total_proj) else round(total_proj) - 0.5
-        under_prob = normal_cdf((ou_line - total_proj) / std_diff)
-        o_odds, u_odds = to_odds(1.0 - under_prob), to_odds(under_prob)
+        # 2. Individual Over / Under lines (nearest .5)
+        ou1 = get_ou_line(proj1)
+        u_prob1 = normal_cdf((ou1 - proj1) / team_std)
+        o_odds1, u_odds1 = to_odds(1.0 - u_prob1), to_odds(u_prob1)
 
-        # 3. Point Spread (nearest .5)
-        spread = round((proj1 - proj2) * 2) / 2
-        if spread == round(spread):
-            spread += 0.5 if proj1 >= proj2 else -0.5
-        sp_prob1 = normal_cdf(((proj1 - proj2) - spread) / std_diff)
-        sp_odds1, sp_odds2 = to_odds(sp_prob1), to_odds(1.0 - sp_prob1)
-        sp_label1 = f"{-spread:+.1f}"
-        sp_label2 = f"{spread:+.1f}"
+        ou2 = get_ou_line(proj2)
+        u_prob2 = normal_cdf((ou2 - proj2) / team_std)
+        o_odds2, u_odds2 = to_odds(1.0 - u_prob2), to_odds(u_prob2)
 
         lines.append(
             f"**{name1}** {score1} - {score2} **{name2}**\n"
-            f"ML: `{odds1:.2f}` | `{odds2:.2f}`\n"
-            f"O/U {ou_line:.1f}: `{o_odds:.2f}` | `{u_odds:.2f}`\n"
-            f"Spread ({sp_label1} / {sp_label2}): `{sp_odds1:.2f}` | `{sp_odds2:.2f}`"
+            f"Match odds: `{odds1:.2f}` | `{odds2:.2f}`\n"
+            f"{name1} O/U {ou1:.1f}: `{o_odds1:.2f}` | `{u_odds1:.2f}`\n"
+            f"{name2} O/U {ou2:.1f}: `{o_odds2:.2f}` | `{u_odds2:.2f}`"
         )
 
-    # 4. Top & Lowest Scorer of the Week Odds (5,000 sims)
+    # 3. Top & Lowest Scorer of the Week Odds (5,000 sims with realistic variance)
     top_counts = {eid: 0 for eid in entries}
     low_counts = {eid: 0 for eid in entries}
     sims = 5000
+    sim_std = max(team_std * 1.25, 11.5)  # Wider weekly spread keeps underdog odds realistic
+
     for _ in range(sims):
-        sim_scores = {eid: random.gauss(proj_map[eid], team_std) for eid in entries}
+        sim_scores = {eid: random.gauss(proj_map[eid], sim_std) for eid in entries}
         best_eid = max(sim_scores, key=sim_scores.get)
         worst_eid = min(sim_scores, key=sim_scores.get)
         top_counts[best_eid] += 1
         low_counts[worst_eid] += 1
 
-    top_order = sorted(entries.keys(), key=lambda eid: top_counts[eid], reverse=True)
-    top_lines = [
-        f"{entries[eid]} `{to_odds(top_counts[eid] / sims):.2f}`"
-        for eid in top_order
-    ]
+    # Blend 85% simulated probability + 15% uniform floor so longshots stay sensible
+    uniform_prob = 1.0 / max(len(entries), 1)
+    top_probs = {eid: (top_counts[eid] / sims) * 0.85 + (uniform_prob * 0.15) for eid in entries}
+    low_probs = {eid: (low_counts[eid] / sims) * 0.85 + (uniform_prob * 0.15) for eid in entries}
 
-    low_order = sorted(entries.keys(), key=lambda eid: low_counts[eid], reverse=True)
-    low_lines = [
-        f"{entries[eid]} `{to_odds(low_counts[eid] / sims):.2f}`"
-        for eid in low_order
-    ]
+    top_order = sorted(entries.keys(), key=lambda eid: top_probs[eid], reverse=True)
+    top_lines = [f"{entries[eid]} `{to_odds(top_probs[eid]):.2f}`" for eid in top_order]
+
+    low_order = sorted(entries.keys(), key=lambda eid: low_probs[eid], reverse=True)
+    low_lines = [f"{entries[eid]} `{to_odds(low_probs[eid]):.2f}`" for eid in low_order]
 
     payload = {
         "username": "FPL H2H Predictor",
