@@ -2,7 +2,7 @@ name: FPL Draft Wheel of Doom
 
 on:
   schedule:
-    - cron: '0 9 * * 1'
+    - cron: '30 22 * * 1'
   workflow_dispatch:
 
 jobs:
