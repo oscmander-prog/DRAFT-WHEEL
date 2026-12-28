@@ -1,4 +1,5 @@
 import math
+import json
 import os
 import random
 import sys
@@ -279,7 +280,50 @@ def predict_matchups():
             }
         ],
     }
+    export_data = {
+        "gameweek": current_gw,
+        "house_edge": 0.05,
+        "max_weekly_stake": 5.0,
+        "managers": list(entries.values()),
+        "fixtures": [],
+        "top_scorer": [
+            {"name": entries[eid], "fair_odds": to_odds(top_probs[eid])}
+            for eid in top_order
+        ],
+        "lowest_scorer": [
+            {"name": entries[eid], "fair_odds": to_odds(low_probs[eid])}
+            for eid in low_order
+        ],
+    }
 
+    for m in gw_matches:
+        e1, e2 = m["league_entry_1"], m["league_entry_2"]
+        name1, name2 = entries.get(e1, "TBD"), entries.get(e2, "TBD")
+        proj1, proj2 = proj_map[e1], proj_map[e2]
+
+        win_prob1 = normal_cdf((proj1 - proj2) / std_diff)
+        ou1, ou2 = get_ou_line(proj1), get_ou_line(proj2)
+        u_prob1 = normal_cdf((ou1 - proj1) / team_std)
+        u_prob2 = normal_cdf((ou2 - proj2) / team_std)
+
+        export_data["fixtures"].append({
+            "id": f"gw{current_gw}_m{m['event']}_{e1}_{e2}",
+            "home": name1,
+            "away": name2,
+            "proj_home": round(proj1),
+            "proj_away": round(proj2),
+            "match_odds": {
+                "home": to_odds(win_prob1),
+                "away": to_odds(1.0 - win_prob1),
+            },
+            "ou": {
+                "home": {"line": ou1, "over": to_odds(1.0 - u_prob1), "under": to_odds(u_prob1)},
+                "away": {"line": ou2, "over": to_odds(1.0 - u_prob2), "under": to_odds(u_prob2)},
+            },
+        })
+
+    with open("gw_odds.json", "w") as f:
+        json.dump(export_data, f, indent=2)
     resp = requests.post(DISCORD_WEBHOOK_URL, json=payload)
     resp.raise_for_status()
     mark_done(current_gw)
