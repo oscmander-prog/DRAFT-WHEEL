@@ -16,13 +16,23 @@ def get_game_status():
     game = requests.get("https://draft.premierleague.com/api/game").json()
     return (
         game["current_event"],
-        game.get("processing_status") == "c",
+        game.get("current_event_finished", False),
+        game.get("waivers_processed", False),
     )
 
-def should_run(current_gw):
+def should_run(current_gw, is_finished, waivers_processed):
     # Manual "Run workflow" button always runs immediately
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
         return True
+
+    # Only run when the Gameweek has started (not finished) and waivers are done
+    if is_finished:
+        print(f"GW{current_gw} is already finished. Waiting for next GW to start.")
+        return False
+
+    if not waivers_processed:
+        print(f"GW{current_gw} waivers not processed yet. Waiting.")
+        return False
 
     if os.path.exists(LAST_PREDICTED_FILE):
         with open(LAST_PREDICTED_FILE, "r") as f:
@@ -36,8 +46,8 @@ def mark_done(current_gw):
         f.write(str(current_gw))
 
 def predict_matchups():
-    current_gw, _ = get_game_status()
-    if not should_run(current_gw):
+    current_gw, is_finished, waivers_processed = get_game_status()
+    if not should_run(current_gw, is_finished, waivers_processed):
         sys.exit(0)
 
     # 1. Fetch player stats (form & PPG)
