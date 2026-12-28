@@ -2,9 +2,8 @@ name: FPL Draft Wheel of Doom
 
 on:
   schedule:
-    # Runs automatically every Monday at 09:00 UTC
     - cron: '0 9 * * 1'
-  workflow_dispatch: # Adds a manual "Run workflow" button in GitHub
+  workflow_dispatch:
 
 jobs:
   spin:
@@ -14,7 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests
+      - run: pip install requests google-genai
       - env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python wheel_of_doom.py
