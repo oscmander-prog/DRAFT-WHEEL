@@ -1,0 +1,31 @@
+name: FPL Head-to-Head Matrix
+
+on:
+  schedule:
+    - cron: '55 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python h2h_matrix.py
+      - name: Save last H2H matrix GW
+        run: |
+          if [ -f last_h2h_matrix_gw.txt ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add last_h2h_matrix_gw.txt
+            git diff --staged --quiet || (git commit -m "Update last H2H matrix GW" && git push)
+          fi
