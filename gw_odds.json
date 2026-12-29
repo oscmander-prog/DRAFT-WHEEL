@@ -1,0 +1,136 @@
+{
+  "gameweek": 17,
+  "house_edge": 0.05,
+  "max_weekly_stake": 5.0,
+  "managers": [
+    "Jaxon",
+    "Louis",
+    "Arda",
+    "San",
+    "Oscar",
+    "Daniel"
+  ],
+  "fixtures": [
+    {
+      "id": "gw17_m17_293952_293953",
+      "home": "Jaxon",
+      "away": "Louis",
+      "proj_home": 43,
+      "proj_away": 38,
+      "match_odds": {
+        "home": 1.6,
+        "away": 2.66
+      },
+      "ou": {
+        "home": {
+          "line": 43.5,
+          "over": 2.05,
+          "under": 1.95
+        },
+        "away": {
+          "line": 37.5,
+          "over": 1.95,
+          "under": 2.05
+        }
+      }
+    },
+    {
+      "id": "gw17_m17_293954_323822",
+      "home": "Arda",
+      "away": "Daniel",
+      "proj_home": 48,
+      "proj_away": 43,
+      "match_odds": {
+        "home": 1.63,
+        "away": 2.58
+      },
+      "ou": {
+        "home": {
+          "line": 47.5,
+          "over": 1.99,
+          "under": 2.01
+        },
+        "away": {
+          "line": 42.5,
+          "over": 1.95,
+          "under": 2.05
+        }
+      }
+    },
+    {
+      "id": "gw17_m17_293955_293956",
+      "home": "San",
+      "away": "Oscar",
+      "proj_home": 43,
+      "proj_away": 53,
+      "match_odds": {
+        "home": 3.7,
+        "away": 1.37
+      },
+      "ou": {
+        "home": {
+          "line": 42.5,
+          "over": 1.98,
+          "under": 2.02
+        },
+        "away": {
+          "line": 52.5,
+          "over": 1.96,
+          "under": 2.04
+        }
+      }
+    }
+  ],
+  "top_scorer": [
+    {
+      "name": "Oscar",
+      "fair_odds": 3.18
+    },
+    {
+      "name": "Arda",
+      "fair_odds": 4.95
+    },
+    {
+      "name": "San",
+      "fair_odds": 7.33
+    },
+    {
+      "name": "Jaxon",
+      "fair_odds": 7.47
+    },
+    {
+      "name": "Daniel",
+      "fair_odds": 7.53
+    },
+    {
+      "name": "Louis",
+      "fair_odds": 12.36
+    }
+  ],
+  "lowest_scorer": [
+    {
+      "name": "Louis",
+      "fair_odds": 3.59
+    },
+    {
+      "name": "Daniel",
+      "fair_odds": 5.52
+    },
+    {
+      "name": "San",
+      "fair_odds": 5.64
+    },
+    {
+      "name": "Jaxon",
+      "fair_odds": 5.66
+    },
+    {
+      "name": "Arda",
+      "fair_odds": 8.73
+    },
+    {
+      "name": "Oscar",
+      "fair_odds": 13.97
+    }
+  ]
+}
