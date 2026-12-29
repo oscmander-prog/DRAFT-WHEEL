@@ -1,967 +1,727 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FPL Draft Bookie — League #55369</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            pitch: '#0f172a',
-            card: '#1e293b',
-            cardHover: '#263349',
-            plGreen: '#00ff85',
-            plCyan: '#04f5ff',
-            plPurple: '#37003c',
-            danger: '#ff4757',
-          }
-        }
-      }
-    };
-  </script>
+  <title>FPL Draft Bookie</title>
   <style>
+    :root {
+      --bg: #0f0714;
+      --card: #1b0f24;
+      --card-2: #261633;
+      --border: #3a234d;
+      --accent: #00ff85;
+      --accent-dim: rgba(0, 255, 133, 0.14);
+      --pink: #e90052;
+      --text: #f5f2f7;
+      --muted: #a695b5;
+      --danger: #ff4d6d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
     body {
-      background-color: #0b1120;
-      color: #f8fafc;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+      line-height: 1.4;
     }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    /* Active odds button glow */
-    .odds-btn-active {
-      background: #00ff85 !important;
-      color: #0b1120 !important;
-      border-color: #00ff85 !important;
-      box-shadow: 0 0 14px rgba(0, 255, 133, 0.35);
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 7, 20, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
     }
-    .odds-btn-active .odds-label { color: #064e3b !important; }
-    /* Slide up drawer animation */
-    #slip-drawer {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      max-width: 720px;
+      margin: 0 auto;
     }
-    .drawer-closed { transform: translateY(100%); }
-    .drawer-open { transform: translateY(0%); }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gw-badge {
+      background: var(--accent);
+      color: #0f0714;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .controls-row {
+      max-width: 720px;
+      margin: 10px auto 0;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--card-2);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .pill strong { color: var(--accent); }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: -6px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .fixture-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .proj-score {
+      background: var(--card-2);
+      color: var(--accent);
+      padding: 2px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .market-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 10px 0 6px;
+      font-weight: 700;
+    }
+
+    .odds-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .odds-grid.ou-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .odds-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 0.86rem;
+      transition: all 0.12s ease;
+    }
+
+    .odds-btn:hover { border-color: var(--accent); }
+
+    .odds-btn.selected {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .odds-btn .sel-name { font-weight: 600; text-align: left; }
+    .odds-btn .sel-odd {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-left: 8px;
+    }
+
+    .ou-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .ou-subhead {
+      font-size: 0.78rem;
+      color: var(--text);
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .specials-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .specials-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--pink);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 10px 16px;
+      border-radius: 10px;
+      z-index: 50;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    /* Floating Bet Slip Bar */
+    .slip-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: #14091b;
+      border-top: 2px solid var(--accent);
+      padding: 12px 16px;
+    }
+
+    .slip-bar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slip-summary { font-size: 0.85rem; }
+    .slip-summary strong { color: var(--accent); font-size: 1rem; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f0714;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Slip Drawer Modal */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer {
+      background: var(--card);
+      border-top: 2px solid var(--accent);
+      border-radius: 18px 18px 0 0;
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px 16px 28px;
+    }
+
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .drawer-head h2 { font-size: 1.05rem; }
+
+    .close-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .leg-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+
+    .leg-meta { color: var(--muted); font-size: 0.75rem; }
+    .remove-leg {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-left: 10px;
+    }
+
+    .stake-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .stake-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    input[type="number"] {
+      width: 96px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .placed-bet {
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      background: var(--card-2);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .error-box {
+      background: rgba(233, 0, 82, 0.12);
+      border: 1px solid var(--pink);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
   </style>
 </head>
-<body class="min-h-screen pb-28">
+<body>
 
-  <!-- TOAST NOTIFICATION BANNER -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 w-[92%] max-w-md">
-    <div id="toast-inner" class="flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold">
-      <span id="toast-icon">⚠️</span>
-      <span id="toast-msg">Notification</span>
+<header>
+  <div class="header-top">
+    <div class="brand">
+      FPL Draft Bookie
+      <span class="gw-badge" id="gwBadge">Loading...</span>
+    </div>
+    <span class="pill" id="edgePill">Edge: <strong>5%</strong></span>
+  </div>
+  <div class="controls-row">
+    <select id="managerSelect" aria-label="Select manager"></select>
+    <span class="pill" id="remainingPill">Weekly left: <strong>£5.00</strong></span>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<main id="app">
+  <div class="card muted">Fetching live odds from <code>gw_odds.json</code>...</div>
+</main>
+
+<div class="slip-bar">
+  <div class="slip-bar-inner">
+    <div class="slip-summary">
+      <div id="slipCount">0 selections</div>
+      <div>Combined odds: <strong id="slipOdds">1.00</strong></div>
+    </div>
+    <button class="btn-primary" id="openSlipBtn" disabled>View Slip</button>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="slipDrawer">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Your Bet Slip</h2>
+      <button class="close-btn" id="closeSlipBtn">Close</button>
+    </div>
+    <div id="slipLegs"></div>
+    <div class="stake-box">
+      <div class="stake-row">
+        <span>Combined Odds</span>
+        <strong id="drawerOdds" style="color: var(--accent);">1.00</strong>
+      </div>
+      <div class="stake-row">
+        <label for="stakeInput">Stake (£)</label>
+        <input type="number" id="stakeInput" min="0.50" step="0.50" value="1.00" />
+      </div>
+      <div class="stake-row">
+        <span>Potential Return</span>
+        <strong id="potentialReturn">£0.00</strong>
+      </div>
+      <button class="btn-primary" style="width:100%; margin-top:8px;" id="placeBetBtn">Place Bet</button>
     </div>
   </div>
+</div>
 
-  <!-- STICKY TOP HEADER -->
-  <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800/80">
-    <div class="max-w-3xl mx-auto px-4 py-3">
-      <!-- Top Row: Brand & Load JSON -->
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-plGreen to-plCyan flex items-center justify-center shadow-lg shadow-plGreen/20">
-            <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
+<script>
+  let DATA = null;
+  let slip = []; // { id, groupKey, label, market, odds }
+  const STORAGE_KEY = "fpl_draft_bookie_bets_v1";
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  function applyEdge(fairOdd, edge) {
+    const adjusted = fairOdd * (1 - edge);
+    return Math.max(1.01, Math.round(adjusted * 100) / 100);
+  }
+
+  function getSavedBets() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+    catch { return []; }
+  }
+
+  function saveBets(bets) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bets));
+  }
+
+  function getCurrentManager() {
+    return document.getElementById("managerSelect").value;
+  }
+
+  function getWeeklySpent(manager, gw) {
+    return getSavedBets()
+      .filter(b => b.manager === manager && b.gameweek === gw)
+      .reduce((sum, b) => sum + b.stake, 0);
+  }
+
+  function updateRemaining() {
+    if (!DATA) return;
+    const manager = getCurrentManager();
+    const maxStake = DATA.max_weekly_stake ?? 5.0;
+    const spent = getWeeklySpent(manager, DATA.gameweek);
+    const left = Math.max(0, maxStake - spent);
+    document.getElementById("remainingPill").innerHTML =
+      `Weekly left: <strong>£${left.toFixed(2)}</strong>`;
+  }
+
+  function toggleSelection(item) {
+    const existingIdx = slip.findIndex(s => s.id === item.id);
+    if (existingIdx >= 0) {
+      slip.splice(existingIdx, 1);
+      render();
+      return;
+    }
+
+    // Block Same-Game Multi (SGM) & duplicate special markets
+    const conflict = slip.find(s => s.groupKey === item.groupKey);
+    if (conflict) {
+      showToast("Same-Game Multi blocked: pick only 1 selection per fixture/market.");
+      return;
+    }
+
+    slip.push(item);
+    render();
+  }
+
+  function getCombinedOdds() {
+    if (slip.length === 0) return 1.0;
+    return slip.reduce((acc, s) => acc * s.odds, 1.0);
+  }
+
+  function updateSlipUI() {
+    const count = slip.length;
+    const combined = getCombinedOdds();
+    const label = count === 1 ? "1 selection (Single)" : `${count} selections (${count}-fold Acca)`;
+    document.getElementById("slipCount").textContent = count === 0 ? "0 selections" : label;
+    document.getElementById("slipOdds").textContent = combined.toFixed(2);
+    document.getElementById("drawerOdds").textContent = combined.toFixed(2);
+    document.getElementById("openSlipBtn").disabled = count === 0;
+
+    const stake = parseFloat(document.getElementById("stakeInput").value) || 0;
+    document.getElementById("potentialReturn").textContent = `£${(stake * combined).toFixed(2)}`;
+
+    const legsEl = document.getElementById("slipLegs");
+    if (count === 0) {
+      legsEl.innerHTML = `<p class="muted" style="margin-bottom:8px;">No selections yet.</p>`;
+    } else {
+      legsEl.innerHTML = slip.map(s => `
+        <div class="leg-item">
           <div>
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">
-              FPL Draft <span class="text-plGreen">Bookie</span>
-            </h1>
-            <p class="text-[11px] font-medium text-slate-400 mt-0.5 tabular-nums">
-              League #55369 &bull; <span id="header-gw" class="text-plCyan font-semibold">GW18</span>
-            </p>
+            <div><strong>${s.label}</strong></div>
+            <div class="leg-meta">${s.market}</div>
+          </div>
+          <div style="display:flex; align-items:center;">
+            <strong style="color:var(--accent);">${s.odds.toFixed(2)}</strong>
+            <button class="remove-leg" onclick="removeLeg('${s.id}')">×</button>
           </div>
         </div>
-
-        <button onclick="openJsonModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-xs font-semibold text-slate-200 transition">
-          <svg class="w-3.5 h-3.5 text-plCyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-          </svg>
-          Load Odds JSON
-        </button>
-      </div>
-
-      <!-- Second Row: Manager Selector, Pot Balance & Weekly Allowance -->
-      <div class="mt-3 grid grid-cols-3 gap-2">
-        <!-- Manager Picker -->
-        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
-          <label for="header-manager" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Manager</label>
-          <select id="header-manager" onchange="onManagerChange(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer -ml-0.5">
-          </select>
-        </div>
-
-        <!-- House Pot -->
-        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
-          <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">House Pot</span>
-          <span id="header-pot" class="text-xs sm:text-sm font-extrabold text-plGreen tabular-nums">£120.00</span>
-        </div>
-
-        <!-- Weekly Stake Cap -->
-        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
-          <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Week Stake</span>
-          <div class="flex items-baseline gap-1 tabular-nums">
-            <span id="header-used-stake" class="text-xs sm:text-sm font-extrabold text-plCyan">£0.00</span>
-            <span class="text-[10px] text-slate-400">/ £5.00</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="mt-3 flex gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-        <button data-tab="odds" onclick="switchTab('odds')" class="tab-btn flex-1 py-2 text-xs font-bold rounded-lg transition bg-slate-800 text-white shadow">
-          Odds Board
-        </button>
-        <button data-tab="bets" onclick="switchTab('bets')" class="tab-btn flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white flex items-center justify-center gap-1.5">
-          Placed Bets
-          <span id="bets-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-plGreen text-slate-950 font-extrabold">0</span>
-        </button>
-        <button data-tab="pot" onclick="switchTab('pot')" class="tab-btn flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
-          House Pot & Rules
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- MAIN CONTENT -->
-  <main class="max-w-3xl mx-auto px-4 py-4 space-y-5">
-
-    <!-- TAB 1: ODDS BOARD -->
-    <section id="tab-odds" class="space-y-5">
-      <!-- Status Strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/50 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2 h-2 rounded-full bg-plGreen animate-pulse"></span>
-          <span class="text-slate-300 font-medium">No Same-Game Multis (SGM) &bull; Max <strong class="text-white">£5/wk</strong></span>
-        </div>
-        <label class="flex items-center gap-2 cursor-pointer select-none">
-          <span class="text-slate-400 font-medium">5% House Edge</span>
-          <input id="edge-toggle" type="checkbox" checked onchange="toggleHouseEdge(this.checked)" class="sr-only peer">
-          <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-plGreen"></div>
-        </label>
-      </div>
-
-      <!-- H2H Fixtures Container -->
-      <div>
-        <div class="flex items-center justify-between mb-2.5">
-          <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-400">Head-to-Head Fixtures</h2>
-          <span class="text-[11px] text-slate-500 font-medium">Tap odds to build an acca</span>
-        </div>
-        <div id="fixtures-list" class="space-y-3.5"></div>
-      </div>
-
-      <!-- League-Wide Specials -->
-      <div class="space-y-3.5 pt-1">
-        <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-400">League-Wide Specials</h2>
-
-        <!-- Top Scorer of GW -->
-        <div class="bg-card border border-slate-800 rounded-2xl p-4 shadow-lg">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-lg">🔥</span>
-              <h3 class="text-sm font-extrabold text-white">Top Scorer of <span class="gw-label">GW18</span></h3>
-            </div>
-            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-plGreen/15 text-plGreen">1 Pick Per Market</span>
-          </div>
-          <div id="top-scorer-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
-        </div>
-
-        <!-- Lowest Scorer of GW -->
-        <div class="bg-card border border-slate-800 rounded-2xl p-4 shadow-lg">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-lg">🥄</span>
-              <h3 class="text-sm font-extrabold text-white">Lowest Scorer of <span class="gw-label">GW18</span></h3>
-            </div>
-            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400">1 Pick Per Market</span>
-          </div>
-          <div id="low-scorer-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: PLACED BETS -->
-    <section id="tab-bets" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold text-white">Placed Bets History</h2>
-        <select id="bets-filter" onchange="renderPlacedBets()" class="bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none">
-          <option value="ALL">All Managers</option>
-        </select>
-      </div>
-      <div id="placed-bets-list" class="space-y-3"></div>
-    </section>
-
-    <!-- TAB 3: HOUSE POT & RULES -->
-    <section id="tab-pot" class="hidden space-y-4">
-      <!-- Pot Summary Card -->
-      <div class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
-        <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Shared Bookie Bankroll</p>
-        <div class="flex items-baseline justify-between mt-1">
-          <span id="pot-big" class="text-3xl font-black text-plGreen tabular-nums">£120.00</span>
-          <span class="text-xs font-semibold text-slate-400">League #55369</span>
-        </div>
-        <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-700/70">
-          <div>
-            <span class="text-[11px] text-slate-400">Total Bets Placed</span>
-            <p id="stat-total-bets" class="text-lg font-extrabold text-white tabular-nums">0</p>
-          </div>
-          <div>
-            <span class="text-[11px] text-slate-400">Total Staked This GW</span>
-            <p id="stat-total-staked" class="text-lg font-extrabold text-plCyan tabular-nums">£0.00</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Manager Weekly Allowance Breakdown -->
-      <div class="bg-card border border-slate-800 rounded-2xl p-4">
-        <h3 class="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-3">Weekly Stake Allowance (£5.00 Max)</h3>
-        <div id="allowance-list" class="space-y-2.5"></div>
-      </div>
-
-      <!-- Rules Card -->
-      <div class="bg-card border border-slate-800 rounded-2xl p-4 space-y-2.5 text-sm text-slate-300">
-        <h3 class="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-2">House Rules</h3>
-        <div class="flex items-start gap-2.5">
-          <span class="text-plGreen font-bold">&bull;</span>
-          <p><strong class="text-white">5% House Edge:</strong> Fair decimal odds from <code class="text-plCyan text-xs bg-slate-900 px-1.5 py-0.5 rounded">h2h_predictor.py</code> are multiplied by <code class="text-plCyan text-xs bg-slate-900 px-1.5 py-0.5 rounded">0.95</code> (minimum <code class="text-xs">1.01</code>) to protect the shared pot.</p>
-        </div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-plGreen font-bold">&bull;</span>
-          <p><strong class="text-white">£5.00 Weekly Cap:</strong> Every manager can stake up to £5.00 total per Gameweek across singles and accumulators.</p>
-        </div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-plGreen font-bold">&bull;</span>
-          <p><strong class="text-white">No Same-Game Multis (SGM):</strong> Only one selection per H2H fixture is allowed in an accumulator. Combining Match odds and O/U from the same match is blocked.</p>
-        </div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-plGreen font-bold">&bull;</span>
-          <p><strong class="text-white">Local Storage:</strong> All placed bets and pot balances persist on this device. Use the button below to reset demo data anytime.</p>
-        </div>
-      </div>
-
-      <!-- Reset Demo Data -->
-      <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between gap-3">
-        <div>
-          <h4 class="text-sm font-bold text-rose-300">Reset Demo Data</h4>
-          <p class="text-xs text-slate-400">Clears all placed bets and resets the House Pot to £120.00.</p>
-        </div>
-        <button onclick="resetDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs font-bold text-white transition shrink-0">
-          Reset
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- FLOATING BOTTOM BET SLIP BAR -->
-  <div id="slip-bar" onclick="openSlipDrawer()" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-3xl z-40 cursor-pointer">
-    <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-plGreen/50 shadow-2xl shadow-black/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.99] transition">
-      <div class="flex items-center gap-3">
-        <span id="slip-bar-count" class="w-7 h-7 rounded-full bg-plGreen text-slate-950 font-black text-sm flex items-center justify-center tabular-nums">0</span>
-        <div>
-          <p id="slip-bar-title" class="text-sm font-extrabold text-white leading-tight">Bet Slip Empty</p>
-          <p id="slip-bar-sub" class="text-[11px] text-slate-400">Tap any odds to start</p>
-        </div>
-      </div>
-      <div class="text-right tabular-nums">
-        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block">Total Odds</span>
-        <span id="slip-bar-odds" class="text-base font-black text-plGreen">1.00</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- EXPANDABLE BET SLIP DRAWER -->
-  <div id="slip-backdrop" onclick="closeSlipDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden"></div>
-  <div id="slip-drawer" class="fixed bottom-0 left-0 right-0 z-50 drawer-closed flex justify-center">
-    <div class="w-full max-w-3xl bg-[#0f172a] border-t border-x border-slate-700 rounded-t-3xl shadow-2xl max-h-[88vh] flex flex-col">
-      <!-- Drawer Handle & Header -->
-      <div class="px-5 pt-3 pb-3 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-2 sm:hidden"></div>
-          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-            Bet Slip
-            <span id="drawer-type-badge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-plCyan/15 text-plCyan font-bold">Empty</span>
-          </h3>
-        </div>
-        <div class="flex items-center gap-2">
-          <button onclick="clearSlip()" class="text-xs font-semibold text-slate-400 hover:text-rose-400 px-2 py-1">Clear All</button>
-          <button onclick="closeSlipDrawer()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 font-bold">✕</button>
-        </div>
-      </div>
-
-      <!-- Legs List -->
-      <div id="slip-legs-container" class="p-4 space-y-2.5 overflow-y-auto flex-1 min-h-[110px]"></div>
-
-      <!-- Stake & Submit Footer -->
-      <div class="p-4 border-t border-slate-800 bg-slate-900/90 space-y-3 rounded-t-2xl">
-        <!-- Quick Stake Chips -->
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-slate-400">Stake (£)</span>
-          <div class="flex gap-1.5">
-            <button onclick="setStake(0.5)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 tabular-nums border border-slate-700">£0.50</button>
-            <button onclick="setStake(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 tabular-nums border border-slate-700">£1</button>
-            <button onclick="setStake(2)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 tabular-nums border border-slate-700">£2</button>
-            <button onclick="setStake(5)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 tabular-nums border border-slate-700">£5</button>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <div class="relative flex-1">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">£</span>
-            <input id="stake-input" type="number" step="0.10" min="0.10" max="5.00" value="1.00" oninput="updateSlipSummary()" class="w-full bg-slate-800 border border-slate-700 focus:border-plGreen focus:outline-none rounded-xl pl-8 pr-3 py-2.5 text-base font-extrabold text-white tabular-nums" />
-          </div>
-          <div class="text-right tabular-nums shrink-0">
-            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Remaining</p>
-            <p id="slip-remaining" class="text-sm font-extrabold text-plCyan">£5.00</p>
-          </div>
-        </div>
-
-        <!-- Totals -->
-        <div class="grid grid-cols-3 gap-2 text-center bg-slate-800/70 rounded-xl p-2.5 tabular-nums border border-slate-800">
-          <div>
-            <span class="text-[10px] text-slate-400 block">Combined Odds</span>
-            <span id="slip-total-odds" class="text-sm font-black text-white">1.00</span>
-          </div>
-          <div>
-            <span class="text-[10px] text-slate-400 block">Potential Profit</span>
-            <span id="slip-profit" class="text-sm font-black text-plCyan">£0.00</span>
-          </div>
-          <div>
-            <span class="text-[10px] text-slate-400 block">Total Return</span>
-            <span id="slip-return" class="text-sm font-black text-plGreen">£0.00</span>
-          </div>
-        </div>
-
-        <button id="place-bet-btn" onclick="placeBet()" class="w-full py-3.5 rounded-xl bg-plGreen hover:bg-[#00e676] active:scale-[0.99] text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-plGreen/20 transition disabled:opacity-40 disabled:cursor-not-allowed">
-          Place Bet
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- LOAD ODDS JSON MODAL -->
-  <div id="json-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-extrabold text-white">Load <code class="text-plCyan">gw_odds.json</code></h3>
-          <p class="text-xs text-slate-400">Paste JSON or upload the file generated by <code class="text-xs">h2h_predictor.py</code>.</p>
-        </div>
-        <button onclick="closeJsonModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
-      </div>
-      <div class="p-4 space-y-3">
-        <input id="json-file-input" type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-plCyan hover:file:bg-slate-700 cursor-pointer" />
-        <textarea id="json-textarea" rows="8" placeholder='{"gw": 18, "fixtures": [...], "top_scorer": [...], "lowest_scorer": [...]}' class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-plGreen"></textarea>
-        <div class="flex justify-end gap-2">
-          <button onclick="closeJsonModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300 hover:bg-slate-700">Cancel</button>
-          <button onclick="applyPastedJson()" class="px-4 py-2 rounded-xl bg-plGreen text-xs font-black text-slate-950 hover:bg-[#00e676]">Apply Odds</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- APPLICATION SCRIPT -->
-  <script>
-    // --- CONSTANTS & DEFAULT SAMPLE GW18 DATA ---
-    const MAX_WEEKLY_STAKE = 5.00;
-    const INITIAL_POT = 120.00;
-    const STORAGE_KEYS = {
-      BETS: 'fpl_bookie_bets_v1',
-      POT: 'fpl_bookie_pot_v1',
-      EDGE: 'fpl_bookie_edge_v1',
-      ODDS: 'fpl_bookie_odds_v1',
-      MANAGER: 'fpl_bookie_manager_v1',
-    };
-
-    const SAMPLE_ODDS_DATA = {
-      gw: 18,
-      managers: ['John', 'Alex', 'Sam', 'Ben', 'Dan', 'Chris'],
-      fixtures: [
-        {
-          id: 'fix_1',
-          home: 'John',
-          away: 'Alex',
-          proj_home: 48,
-          proj_away: 41,
-          match_odds: { home: 1.45, away: 3.23 },
-          ou_home: { line: 48.5, over: 2.02, under: 1.98 },
-          ou_away: { line: 41.5, over: 2.04, under: 1.96 },
-        },
-        {
-          id: 'fix_2',
-          home: 'Sam',
-          away: 'Ben',
-          proj_home: 45,
-          proj_away: 44,
-          match_odds: { home: 1.92, away: 2.08 },
-          ou_home: { line: 45.5, over: 2.05, under: 1.95 },
-          ou_away: { line: 44.5, over: 2.03, under: 1.97 },
-        },
-        {
-          id: 'fix_3',
-          home: 'Dan',
-          away: 'Chris',
-          proj_home: 51,
-          proj_away: 39,
-          match_odds: { home: 1.32, away: 4.10 },
-          ou_home: { line: 51.5, over: 2.04, under: 1.96 },
-          ou_away: { line: 39.5, over: 2.01, under: 1.99 },
-        },
-      ],
-      top_scorer: [
-        { name: 'Dan', odds: 3.10 },
-        { name: 'John', odds: 3.45 },
-        { name: 'Sam', odds: 4.60 },
-        { name: 'Ben', odds: 4.90 },
-        { name: 'Alex', odds: 6.20 },
-        { name: 'Chris', odds: 7.40 },
-      ],
-      lowest_scorer: [
-        { name: 'Chris', odds: 2.85 },
-        { name: 'Alex', odds: 3.60 },
-        { name: 'Ben', odds: 4.80 },
-        { name: 'Sam', odds: 5.10 },
-        { name: 'John', odds: 6.75 },
-        { name: 'Dan', odds: 8.20 },
-      ],
-    };
-
-    // --- STATE ---
-    let oddsData = loadFromStorage(STORAGE_KEYS.ODDS, SAMPLE_ODDS_DATA);
-    let houseEdgeEnabled = loadFromStorage(STORAGE_KEYS.EDGE, true);
-    let housePot = loadFromStorage(STORAGE_KEYS.POT, INITIAL_POT);
-    let placedBets = loadFromStorage(STORAGE_KEYS.BETS, []);
-    let currentManager = loadFromStorage(STORAGE_KEYS.MANAGER, oddsData.managers[0]);
-    let betSlip = []; // Array of selection objects: { id, marketGroup, marketLabel, label, fairOdds }
-
-    // --- HELPERS ---
-    function loadFromStorage(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw !== null ? JSON.parse(raw) : fallback;
-      } catch (e) {
-        return fallback;
-      }
+      `).join("");
     }
+  }
 
-    function saveToStorage(key, val) {
-      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
-    }
+  window.removeLeg = function(id) {
+    slip = slip.filter(s => s.id !== id);
+    render();
+  };
 
-    function applyHouseEdge(fairOdds) {
-      if (!houseEdgeEnabled) return Math.max(1.01, Number(fairOdds.toFixed(2)));
-      return Math.max(1.01, Number((fairOdds * 0.95).toFixed(2)));
-    }
+  function makeOddsBtn(item) {
+    const isSel = slip.some(s => s.id === item.id);
+    const jsonAttr = JSON.stringify(item).replace(/"/g, "&quot;");
+    return `
+      <button class="odds-btn ${isSel ? "selected" : ""}" onclick="toggleSelection(${jsonAttr})">
+        <span class="sel-name">${item.btnLabel}</span>
+        <span class="sel-odd">${item.odds.toFixed(2)}</span>
+      </button>
+    `;
+  }
 
-    function getUsedStakeForManager(managerName) {
-      return placedBets
-        .filter(b => b.manager === managerName && b.gw === oddsData.gw)
-        .reduce((sum, b) => sum + Number(b.stake), 0);
-    }
+  function render() {
+    if (!DATA) return;
+    const edge = DATA.house_edge ?? 0.05;
+    document.getElementById("gwBadge").textContent = `GW${DATA.gameweek}`;
+    document.getElementById("edgePill").innerHTML = `Edge: <strong>${Math.round(edge * 100)}%</strong>`;
 
-    function showToast(msg, type = 'warn') {
-      const toast = document.getElementById('toast');
-      const inner = document.getElementById('toast-inner');
-      const icon = document.getElementById('toast-icon');
-      const msgEl = document.getElementById('toast-msg');
+    const app = document.getElementById("app");
+    let html = `<div class="section-title">Matchups</div>`;
 
-      msgEl.textContent = msg;
-      if (type === 'error') {
-        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold bg-rose-950/95 border-rose-500 text-rose-100';
-        icon.textContent = '🚫';
-      } else if (type === 'success') {
-        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold bg-emerald-950/95 border-plGreen text-emerald-100';
-        icon.textContent = '✅';
-      } else {
-        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold bg-amber-950/95 border-amber-400 text-amber-100';
-        icon.textContent = '⚠️';
-      }
+    DATA.fixtures.forEach(fx => {
+      const mHome = applyEdge(fx.match_odds.home, edge);
+      const mAway = applyEdge(fx.match_odds.away, edge);
+      const hO = applyEdge(fx.ou.home.over, edge);
+      const hU = applyEdge(fx.ou.home.under, edge);
+      const aO = applyEdge(fx.ou.away.over, edge);
+      const aU = applyEdge(fx.ou.away.under, edge);
 
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100');
-        toast.classList.add('opacity-0');
-      }, 2800);
-    }
-
-    // --- RENDERING ---
-    function populateManagers() {
-      const sel = document.getElementById('header-manager');
-      const filter = document.getElementById('bets-filter');
-      const list = oddsData.managers || ['John', 'Alex', 'Sam', 'Ben', 'Dan', 'Chris'];
-      if (!list.includes(currentManager)) currentManager = list[0];
-
-      sel.innerHTML = list.map(m => `<option value="${m}" ${m === currentManager ? 'selected' : ''} class="bg-slate-900">${m}</option>`).join('');
-      filter.innerHTML = `<option value="ALL">All Managers</option>` + list.map(m => `<option value="${m}">${m}</option>`).join('');
-    }
-
-    function updateHeaderStats() {
-      document.getElementById('header-gw').textContent = `GW${oddsData.gw}`;
-      document.querySelectorAll('.gw-label').forEach(el => el.textContent = `GW${oddsData.gw}`);
-      document.getElementById('header-pot').textContent = `£${housePot.toFixed(2)}`;
-      document.getElementById('pot-big').textContent = `£${housePot.toFixed(2)}`;
-
-      const used = getUsedStakeForManager(currentManager);
-      const remaining = Math.max(0, MAX_WEEKLY_STAKE - used);
-      document.getElementById('header-used-stake').textContent = `£${used.toFixed(2)}`;
-      document.getElementById('slip-remaining').textContent = `£${remaining.toFixed(2)}`;
-
-      const badge = document.getElementById('bets-badge');
-      if (placedBets.length > 0) {
-        badge.textContent = placedBets.length;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-
-      document.getElementById('stat-total-bets').textContent = placedBets.length;
-      const totalStakedGw = placedBets
-        .filter(b => b.gw === oddsData.gw)
-        .reduce((s, b) => s + Number(b.stake), 0);
-      document.getElementById('stat-total-staked').textContent = `£${totalStakedGw.toFixed(2)}`;
-
-      // Render manager allowance bars
-      const allowList = document.getElementById('allowance-list');
-      allowList.innerHTML = (oddsData.managers || []).map(m => {
-        const mUsed = getUsedStakeForManager(m);
-        const pct = Math.min(100, (mUsed / MAX_WEEKLY_STAKE) * 100);
-        return `
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs font-semibold">
-              <span class="text-white">${m}</span>
-              <span class="tabular-nums text-slate-400"><span class="text-plCyan">£${mUsed.toFixed(2)}</span> / £5.00</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full rounded-full ${pct >= 100 ? 'bg-rose-500' : 'bg-plGreen'}" style="width:${pct}%"></div>
-            </div>
+      html += `
+        <div class="card">
+          <div class="fixture-head">
+            <span>${fx.home} vs ${fx.away}</span>
+            <span class="proj-score">${fx.proj_home} - ${fx.proj_away}</span>
           </div>
-        `;
-      }).join('');
-    }
 
-    function renderOddsButton(sel) {
-      const isSelected = betSlip.some(item => item.id === sel.id);
-      const displayOdds = applyHouseEdge(sel.fairOdds).toFixed(2);
-      const encoded = encodeURIComponent(JSON.stringify(sel));
-      return `
-        <button onclick="toggleSelection('${encoded}')" class="w-full py-2.5 px-2.5 rounded-xl bg-slate-800/90 hover:bg-cardHover border border-slate-700/80 flex flex-col items-center justify-center transition active:scale-95 ${isSelected ? 'odds-btn-active' : ''}">
-          <span class="odds-label text-[10px] font-semibold text-slate-400 truncate max-w-full">${sel.btnSub}</span>
-          <span class="text-sm font-black tabular-nums mt-0.5">${displayOdds}</span>
-        </button>
+          <div class="market-label">Match Odds</div>
+          <div class="odds-grid">
+            ${makeOddsBtn({ id: `${fx.id}_home`, groupKey: fx.id, btnLabel: fx.home, label: `${fx.home} to win`, market: `${fx.home} vs ${fx.away} — Match Odds`, odds: mHome })}
+            ${makeOddsBtn({ id: `${fx.id}_away`, groupKey: fx.id, btnLabel: fx.away, label: `${fx.away} to win`, market: `${fx.home} vs ${fx.away} — Match Odds`, odds: mAway })}
+          </div>
+
+          <div class="market-label">Individual Over / Under</div>
+          <div class="ou-subhead">${fx.home} (${fx.ou.home.line})</div>
+          <div class="ou-row">
+            ${makeOddsBtn({ id: `${fx.id}_h_over`, groupKey: fx.id, btnLabel: `Over ${fx.ou.home.line}`, label: `${fx.home} Over ${fx.ou.home.line}`, market: `${fx.home} vs ${fx.away} — O/U`, odds: hO })}
+            ${makeOddsBtn({ id: `${fx.id}_h_under`, groupKey: fx.id, btnLabel: `Under ${fx.ou.home.line}`, label: `${fx.home} Under ${fx.ou.home.line}`, market: `${fx.home} vs ${fx.away} — O/U`, odds: hU })}
+          </div>
+
+          <div class="ou-subhead">${fx.away} (${fx.ou.away.line})</div>
+          <div class="ou-row">
+            ${makeOddsBtn({ id: `${fx.id}_a_over`, groupKey: fx.id, btnLabel: `Over ${fx.ou.away.line}`, label: `${fx.away} Over ${fx.ou.away.line}`, market: `${fx.home} vs ${fx.away} — O/U`, odds: aO })}
+            ${makeOddsBtn({ id: `${fx.id}_a_under`, groupKey: fx.id, btnLabel: `Under ${fx.ou.away.line}`, label: `${fx.away} Under ${fx.ou.away.line}`, market: `${fx.home} vs ${fx.away} — O/U`, odds: aU })}
+          </div>
+        </div>
+      `;
+    });
+
+    html += `
+      <div class="section-title">Top Scorer of GW${DATA.gameweek}</div>
+      <div class="card">
+        <div class="specials-grid">
+          ${DATA.top_scorer.map(p => makeOddsBtn({
+            id: `top_${p.name}`,
+            groupKey: `special_top`,
+            btnLabel: p.name,
+            label: `${p.name} — Top Scorer`,
+            market: `GW${DATA.gameweek} Top Scorer`,
+            odds: applyEdge(p.fair_odds, edge)
+          })).join("")}
+        </div>
+      </div>
+
+      <div class="section-title">Lowest Scorer of GW${DATA.gameweek}</div>
+      <div class="card">
+        <div class="specials-grid">
+          ${DATA.lowest_scorer.map(p => makeOddsBtn({
+            id: `low_${p.name}`,
+            groupKey: `special_low`,
+            btnLabel: p.name,
+            label: `${p.name} — Lowest Scorer`,
+            market: `GW${DATA.gameweek} Lowest Scorer`,
+            odds: applyEdge(p.fair_odds, edge)
+          })).join("")}
+        </div>
+      </div>
+    `;
+
+    // Placed bets history on this device
+    const manager = getCurrentManager();
+    const myBets = getSavedBets().filter(b => b.manager === manager && b.gameweek === DATA.gameweek);
+    html += `<div class="section-title">${manager}'s Placed Bets (GW${DATA.gameweek})</div><div class="card">`;
+    if (myBets.length === 0) {
+      html += `<p class="muted">No bets placed yet this Gameweek on this device.</p>`;
+    } else {
+      html += myBets.map(b => `
+        <div class="placed-bet">
+          <div><strong>£${b.stake.toFixed(2)} @ ${b.odds.toFixed(2)}</strong> → Potential return <strong>£${(b.stake * b.odds).toFixed(2)}</strong></div>
+          <div class="leg-meta">${b.legs.map(l => l.label).join(" • ")}</div>
+        </div>
+      `).join("");
+    }
+    html += `</div>`;
+
+    app.innerHTML = html;
+    updateSlipUI();
+    updateRemaining();
+  }
+
+  async function init() {
+    try {
+      // Cache-busting query string ensures GitHub Pages always fetches the latest gw_odds.json
+      const resp = await fetch(`./gw_odds.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      DATA = await resp.json();
+
+      const sel = document.getElementById("managerSelect");
+      sel.innerHTML = DATA.managers.map(m => `<option value="${m}">${m}</option>`).join("");
+      sel.addEventListener("change", () => { slip = []; render(); });
+
+      render();
+    } catch (err) {
+      document.getElementById("gwBadge").textContent = "Offline";
+      document.getElementById("app").innerHTML = `
+        <div class="error-box">
+          <h3 style="margin-bottom:6px;">Could not load live odds</h3>
+          <p class="muted">Make sure <code>gw_odds.json</code> is in the same folder as <code>index.html</code> in your GitHub repo.</p>
+          <p class="muted" style="margin-top:6px;">Error: ${err.message}</p>
+        </div>
       `;
     }
+  }
 
-    function renderFixtures() {
-      const container = document.getElementById('fixtures-list');
-      container.innerHTML = oddsData.fixtures.map(fx => {
-        const hWin = { id: `${fx.id}_ml_home`, marketGroup: fx.id, marketLabel: `${fx.home} vs ${fx.away} (Match Odds)`, label: `${fx.home} to Win`, btnSub: `${fx.home} Win`, fairOdds: fx.match_odds.home };
-        const aWin = { id: `${fx.id}_ml_away`, marketGroup: fx.id, marketLabel: `${fx.home} vs ${fx.away} (Match Odds)`, label: `${fx.away} to Win`, btnSub: `${fx.away} Win`, fairOdds: fx.match_odds.away };
+  document.getElementById("openSlipBtn").addEventListener("click", () => {
+    document.getElementById("slipDrawer").classList.add("open");
+  });
+  document.getElementById("closeSlipBtn").addEventListener("click", () => {
+    document.getElementById("slipDrawer").classList.remove("open");
+  });
+  document.getElementById("stakeInput").addEventListener("input", updateSlipUI);
 
-        const hOver = { id: `${fx.id}_ou_h_over`, marketGroup: fx.id, marketLabel: `${fx.home} Points O/U ${fx.ou_home.line}`, label: `${fx.home} Over ${fx.ou_home.line}`, btnSub: `Over ${fx.ou_home.line}`, fairOdds: fx.ou_home.over };
-        const hUnder = { id: `${fx.id}_ou_h_under`, marketGroup: fx.id, marketLabel: `${fx.home} Points O/U ${fx.ou_home.line}`, label: `${fx.home} Under ${fx.ou_home.line}`, btnSub: `Under ${fx.ou_home.line}`, fairOdds: fx.ou_home.under };
+  document.getElementById("placeBetBtn").addEventListener("click", () => {
+    if (!DATA || slip.length === 0) return;
+    const manager = getCurrentManager();
+    const stake = parseFloat(document.getElementById("stakeInput").value) || 0;
+    const maxStake = DATA.max_weekly_stake ?? 5.0;
+    const spent = getWeeklySpent(manager, DATA.gameweek);
 
-        const aOver = { id: `${fx.id}_ou_a_over`, marketGroup: fx.id, marketLabel: `${fx.away} Points O/U ${fx.ou_away.line}`, label: `${fx.away} Over ${fx.ou_away.line}`, btnSub: `Over ${fx.ou_away.line}`, fairOdds: fx.ou_away.over };
-        const aUnder = { id: `${fx.id}_ou_a_under`, marketGroup: fx.id, marketLabel: `${fx.away} Points O/U ${fx.ou_away.line}`, label: `${fx.away} Under ${fx.ou_away.line}`, btnSub: `Under ${fx.ou_away.line}`, fairOdds: fx.ou_away.under };
-
-        return `
-          <div class="bg-card border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3">
-            <!-- Match Header -->
-            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div class="flex items-center gap-2 font-extrabold text-sm sm:text-base">
-                <span class="text-white">${fx.home}</span>
-                <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-black text-plGreen tabular-nums">${fx.proj_home} - ${fx.proj_away}</span>
-                <span class="text-white">${fx.away}</span>
-              </div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">H2H</span>
-            </div>
-
-            <!-- Match Odds -->
-            <div>
-              <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">Match odds</p>
-              <div class="grid grid-cols-2 gap-2">
-                ${renderOddsButton(hWin)}
-                ${renderOddsButton(aWin)}
-              </div>
-            </div>
-
-            <!-- Individual Over/Under Lines -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">${fx.home} O/U <span class="text-plCyan">${fx.ou_home.line}</span></p>
-                <div class="grid grid-cols-2 gap-2">
-                  ${renderOddsButton(hOver)}
-                  ${renderOddsButton(hUnder)}
-                </div>
-              </div>
-              <div>
-                <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">${fx.away} O/U <span class="text-plCyan">${fx.ou_away.line}</span></p>
-                <div class="grid grid-cols-2 gap-2">
-                  ${renderOddsButton(aOver)}
-                  ${renderOddsButton(aUnder)}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+    if (stake <= 0) {
+      showToast("Enter a valid stake.");
+      return;
+    }
+    if (spent + stake > maxStake + 0.001) {
+      showToast(`£${maxStake.toFixed(2)} weekly cap exceeded! You have £${Math.max(0, maxStake - spent).toFixed(2)} left.`);
+      return;
     }
 
-    function renderSpecials() {
-      const topGrid = document.getElementById('top-scorer-grid');
-      topGrid.innerHTML = oddsData.top_scorer.map(item => {
-        const sel = {
-          id: `top_${item.name}`,
-          marketGroup: 'top_scorer',
-          marketLabel: `Top Scorer of GW${oddsData.gw}`,
-          label: `${item.name} Top Scorer`,
-          btnSub: item.name,
-          fairOdds: item.odds
-        };
-        return renderOddsButton(sel);
-      }).join('');
+    const bets = getSavedBets();
+    bets.unshift({
+      manager,
+      gameweek: DATA.gameweek,
+      stake,
+      odds: getCombinedOdds(),
+      legs: slip.map(s => ({ label: s.label, odds: s.odds })),
+      placedAt: new Date().toISOString()
+    });
+    saveBets(bets);
 
-      const lowGrid = document.getElementById('low-scorer-grid');
-      lowGrid.innerHTML = oddsData.lowest_scorer.map(item => {
-        const sel = {
-          id: `low_${item.name}`,
-          marketGroup: 'low_scorer',
-          marketLabel: `Lowest Scorer of GW${oddsData.gw}`,
-          label: `${item.name} Lowest Scorer`,
-          btnSub: item.name,
-          fairOdds: item.odds
-        };
-        return renderOddsButton(sel);
-      }).join('');
-    }
+    slip = [];
+    document.getElementById("slipDrawer").classList.remove("open");
+    showToast(`Bet placed for ${manager}!`);
+    render();
+  });
 
-    function renderPlacedBets() {
-      const filter = document.getElementById('bets-filter').value;
-      const list = document.getElementById('placed-bets-list');
-      const filtered = filter === 'ALL' ? placedBets : placedBets.filter(b => b.manager === filter);
-
-      if (filtered.length === 0) {
-        list.innerHTML = `
-          <div class="bg-card border border-slate-800 rounded-2xl p-8 text-center">
-            <p class="text-slate-400 text-sm font-semibold">No bets placed yet.</p>
-            <p class="text-slate-500 text-xs mt-1">Head to the Odds Board to build your first single or acca.</p>
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = [...filtered].reverse().map(bet => `
-        <div class="bg-card border border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-md">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <div>
-              <span class="text-sm font-extrabold text-white">${bet.manager}</span>
-              <span class="text-[11px] text-slate-400 ml-2">GW${bet.gw} &bull; ${bet.type}</span>
-            </div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-plCyan/15 text-plCyan">Open</span>
-          </div>
-          <ul class="space-y-1.5">
-            ${bet.legs.map(l => `
-              <li class="flex items-center justify-between text-xs">
-                <span class="text-slate-200 font-medium">${l.label}</span>
-                <span class="font-bold text-slate-400 tabular-nums">${Number(l.odds).toFixed(2)}</span>
-              </li>
-            `).join('')}
-          </ul>
-          <div class="pt-2 border-t border-slate-800 grid grid-cols-3 text-xs tabular-nums">
-            <div>
-              <span class="text-slate-500 block text-[10px]">Stake</span>
-              <span class="font-bold text-white">£${Number(bet.stake).toFixed(2)}</span>
-            </div>
-            <div class="text-center">
-              <span class="text-slate-500 block text-[10px]">Odds</span>
-              <span class="font-bold text-plCyan">${Number(bet.totalOdds).toFixed(2)}</span>
-            </div>
-            <div class="text-right">
-              <span class="text-slate-500 block text-[10px]">To Return</span>
-              <span class="font-extrabold text-plGreen">£${Number(bet.potentialReturn).toFixed(2)}</span>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderAll() {
-      populateManagers();
-      updateHeaderStats();
-      renderFixtures();
-      renderSpecials();
-      updateSlipSummary();
-      renderPlacedBets();
-    }
-
-    // --- BET SLIP LOGIC (WITH STRICT SGM BLOCK) ---
-    function toggleSelection(encodedSel) {
-      const sel = JSON.parse(decodeURIComponent(encodedSel));
-      const existingIdx = betSlip.findIndex(item => item.id === sel.id);
-
-      if (existingIdx !== -1) {
-        betSlip.splice(existingIdx, 1);
-      } else {
-        // Strict Same-Game Multi (SGM) check / single pick per special market
-        const conflict = betSlip.find(item => item.marketGroup === sel.marketGroup);
-        if (conflict) {
-          if (sel.marketGroup.startsWith('fix_')) {
-            showToast('Same-game selections cannot be combined in an acca', 'error');
-          } else {
-            showToast('Only one pick allowed per special market in an acca', 'error');
-          }
-          return;
-        }
-        betSlip.push(sel);
-      }
-
-      renderFixtures();
-      renderSpecials();
-      updateSlipSummary();
-    }
-
-    function removeFromSlip(id) {
-      betSlip = betSlip.filter(item => item.id !== id);
-      renderFixtures();
-      renderSpecials();
-      updateSlipSummary();
-    }
-
-    function clearSlip() {
-      betSlip = [];
-      renderFixtures();
-      renderSpecials();
-      updateSlipSummary();
-    }
-
-    function updateSlipSummary() {
-      const count = betSlip.length;
-      const barCount = document.getElementById('slip-bar-count');
-      const barTitle = document.getElementById('slip-bar-title');
-      const barSub = document.getElementById('slip-bar-sub');
-      const barOdds = document.getElementById('slip-bar-odds');
-      const drawerBadge = document.getElementById('drawer-type-badge');
-      const legsContainer = document.getElementById('slip-legs-container');
-
-      const totalOdds = count === 0
-        ? 1.00
-        : betSlip.reduce((prod, item) => prod * applyHouseEdge(item.fairOdds), 1.0);
-
-      barCount.textContent = count;
-      barOdds.textContent = totalOdds.toFixed(2);
-
-      if (count === 0) {
-        barTitle.textContent = 'Bet Slip Empty';
-        barSub.textContent = 'Tap any odds to start';
-        drawerBadge.textContent = 'Empty';
-        legsContainer.innerHTML = `<p class="text-center text-sm text-slate-500 py-8">No selections added yet.</p>`;
-      } else if (count === 1) {
-        barTitle.textContent = '1 Selection (Single)';
-        barSub.textContent = betSlip[0].label;
-        drawerBadge.textContent = 'Single';
-      } else {
-        barTitle.textContent = `${count}-Fold Accumulator`;
-        barSub.textContent = `Tap to review & place bet`;
-        drawerBadge.textContent = `${count}-Fold Acca`;
-      }
-
-      if (count > 0) {
-        legsContainer.innerHTML = betSlip.map(item => {
-          const dOdds = applyHouseEdge(item.fairOdds).toFixed(2);
-          return `
-            <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700/80 rounded-xl px-3.5 py-2.5">
-              <div class="pr-2">
-                <p class="text-sm font-bold text-white leading-tight">${item.label}</p>
-                <p class="text-[11px] text-slate-400">${item.marketLabel}</p>
-              </div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="text-sm font-black text-plGreen tabular-nums">${dOdds}</span>
-                <button onclick="removeFromSlip('${item.id}')" class="w-6 h-6 rounded-full bg-slate-700 hover:bg-rose-500 text-xs font-bold text-slate-200 flex items-center justify-center transition">✕</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const stake = Math.max(0, parseFloat(document.getElementById('stake-input').value) || 0);
-      const potentialReturn = stake * totalOdds;
-      const profit = Math.max(0, potentialReturn - stake);
-
-      document.getElementById('slip-total-odds').textContent = totalOdds.toFixed(2);
-      document.getElementById('slip-profit').textContent = `£${profit.toFixed(2)}`;
-      document.getElementById('slip-return').textContent = `£${potentialReturn.toFixed(2)}`;
-
-      const used = getUsedStakeForManager(currentManager);
-      const remaining = Math.max(0, MAX_WEEKLY_STAKE - used);
-      const btn = document.getElementById('place-bet-btn');
-      btn.disabled = count === 0 || stake <= 0 || stake > remaining;
-      if (stake > remaining && count > 0) {
-        btn.textContent = `Exceeds £${remaining.toFixed(2)} Remaining Cap`;
-      } else {
-        btn.textContent = count > 1 ? `Place ${count}-Fold Acca (£${stake.toFixed(2)})` : `Place Bet (£${stake.toFixed(2)})`;
-      }
-    }
-
-    function setStake(val) {
-      document.getElementById('stake-input').value = Number(val).toFixed(2);
-      updateSlipSummary();
-    }
-
-    function placeBet() {
-      if (betSlip.length === 0) return;
-      const stake = parseFloat(document.getElementById('stake-input').value) || 0;
-      const used = getUsedStakeForManager(currentManager);
-      const remaining = MAX_WEEKLY_STAKE - used;
-
-      if (stake <= 0) {
-        showToast('Enter a valid stake above £0.00', 'warn');
-        return;
-      }
-      if (stake > remaining + 0.0001) {
-        showToast(`Weekly £5.00 cap reached! £${Math.max(0, remaining).toFixed(2)} left.`, 'error');
-        return;
-      }
-
-      const legsWithOdds = betSlip.map(item => ({
-        ...item,
-        odds: applyHouseEdge(item.fairOdds)
-      }));
-      const totalOdds = Number(legsWithOdds.reduce((p, l) => p * l.odds, 1.0).toFixed(2));
-      const potentialReturn = Number((stake * totalOdds).toFixed(2));
-
-      placedBets.push({
-        id: 'bet_' + Date.now(),
-        manager: currentManager,
-        gw: oddsData.gw,
-        type: legsWithOdds.length === 1 ? 'Single' : `${legsWithOdds.length}-Fold Acca`,
-        legs: legsWithOdds,
-        stake: Number(stake.toFixed(2)),
-        totalOdds,
-        potentialReturn,
-        timestamp: new Date().toISOString()
-      });
-
-      // Add stake into the House Pot bankroll
-      housePot = Number((housePot + stake).toFixed(2));
-      saveToStorage(STORAGE_KEYS.BETS, placedBets);
-      saveToStorage(STORAGE_KEYS.POT, housePot);
-
-      betSlip = [];
-      closeSlipDrawer();
-      renderAll();
-      showToast(`${currentManager}'s bet placed! £${stake.toFixed(2)} added to pot.`, 'success');
-    }
-
-    // --- UI INTERACTIONS ---
-    function onManagerChange(name) {
-      currentManager = name;
-      saveToStorage(STORAGE_KEYS.MANAGER, currentManager);
-      updateHeaderStats();
-      updateSlipSummary();
-    }
-
-    function toggleHouseEdge(enabled) {
-      houseEdgeEnabled = enabled;
-      saveToStorage(STORAGE_KEYS.EDGE, houseEdgeEnabled);
-      renderFixtures();
-      renderSpecials();
-      updateSlipSummary();
-      showToast(enabled ? '5% House Edge enabled' : 'Fair Odds (0% edge) enabled', 'warn');
-    }
-
-    function switchTab(tab) {
-      ['odds', 'bets', 'pot'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-      });
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = `tab-btn flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
-          active ? 'bg-slate-800 text-white shadow' : 'text-slate-400 hover:text-white'
-        }`;
-      });
-    }
-
-    function openSlipDrawer() {
-      document.getElementById('slip-backdrop').classList.remove('hidden');
-      document.getElementById('slip-drawer').classList.remove('drawer-closed');
-      document.getElementById('slip-drawer').classList.add('drawer-open');
-    }
-
-    function closeSlipDrawer() {
-      document.getElementById('slip-backdrop').classList.add('hidden');
-      document.getElementById('slip-drawer').classList.remove('drawer-open');
-      document.getElementById('slip-drawer').classList.add('drawer-closed');
-    }
-
-    function openJsonModal() {
-      document.getElementById('json-textarea').value = JSON.stringify(oddsData, null, 2);
-      document.getElementById('json-modal').classList.remove('hidden');
-    }
-
-    function closeJsonModal() {
-      document.getElementById('json-modal').classList.add('hidden');
-    }
-
-    function handleJsonFileUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        document.getElementById('json-textarea').value = e.target.result;
-      };
-      reader.readAsText(file);
-    }
-
-    function applyPastedJson() {
-      try {
-        const parsed = JSON.parse(document.getElementById('json-textarea').value);
-        if (!parsed.fixtures || !parsed.top_scorer || !parsed.lowest_scorer) {
-          throw new Error('Missing required fields');
-        }
-        if (!parsed.managers) {
-          parsed.managers = [...new Set(parsed.fixtures.flatMap(f => [f.home, f.away]))];
-        }
-        oddsData = parsed;
-        saveToStorage(STORAGE_KEYS.ODDS, oddsData);
-        betSlip = [];
-        closeJsonModal();
-        renderAll();
-        showToast(`Loaded GW${oddsData.gw} odds successfully!`, 'success');
-      } catch (e) {
-        showToast('Invalid gw_odds.json format', 'error');
-      }
-    }
-
-    function resetDemoData() {
-      placedBets = [];
-      housePot = INITIAL_POT;
-      betSlip = [];
-      oddsData = SAMPLE_ODDS_DATA;
-      localStorage.removeItem(STORAGE_KEYS.BETS);
-      localStorage.removeItem(STORAGE_KEYS.POT);
-      localStorage.removeItem(STORAGE_KEYS.ODDS);
-      renderAll();
-      showToast('Demo data reset to £120.00 pot', 'success');
-    }
-
-    // --- INIT ---
-    document.getElementById('edge-toggle').checked = houseEdgeEnabled;
-    renderAll();
-  </script>
+  init();
+</script>
 </body>
 </html>
