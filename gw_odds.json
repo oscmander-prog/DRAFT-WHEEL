@@ -1,6 +1,6 @@
 {
-  "gameweek": 17,
-  "deadline_time": "2026-12-26T11:00:00Z",
+  "gameweek": 18,
+  "deadline_time": "2026-12-29T18:00:00Z",
   "house_edge": 0.05,
   "max_weekly_stake": 5.0,
   "managers": [
@@ -13,69 +13,69 @@
   ],
   "fixtures": [
     {
-      "id": "gw17_m17_293952_293953",
-      "home": "Jaxon",
-      "away": "Louis",
+      "id": "gw18_m18_323822_293952",
+      "home": "Daniel",
+      "away": "Jaxon",
       "proj_home": 43,
-      "proj_away": 37,
+      "proj_away": 44,
       "match_odds": {
-        "home": 1.56,
-        "away": 2.79
+        "home": 2.11,
+        "away": 1.9
       },
       "ou": {
         "home": {
           "line": 43.5,
-          "over": 2.01,
-          "under": 1.99
+          "over": 2.06,
+          "under": 1.95
         },
         "away": {
-          "line": 37.5,
-          "over": 2.01,
-          "under": 1.99
+          "line": 44.5,
+          "over": 2.05,
+          "under": 1.95
         }
       }
     },
     {
-      "id": "gw17_m17_293954_323822",
-      "home": "Arda",
-      "away": "Daniel",
-      "proj_home": 48,
-      "proj_away": 44,
+      "id": "gw18_m18_293953_293956",
+      "home": "Louis",
+      "away": "Oscar",
+      "proj_home": 38,
+      "proj_away": 54,
       "match_odds": {
-        "home": 1.65,
-        "away": 2.54
+        "home": 6.07,
+        "away": 1.2
+      },
+      "ou": {
+        "home": {
+          "line": 37.5,
+          "over": 1.95,
+          "under": 2.05
+        },
+        "away": {
+          "line": 54.5,
+          "over": 2.07,
+          "under": 1.94
+        }
+      }
+    },
+    {
+      "id": "gw18_m18_293954_293955",
+      "home": "Arda",
+      "away": "San",
+      "proj_home": 49,
+      "proj_away": 42,
+      "match_odds": {
+        "home": 1.52,
+        "away": 2.91
       },
       "ou": {
         "home": {
           "line": 48.5,
-          "over": 2.05,
-          "under": 1.95
+          "over": 1.97,
+          "under": 2.03
         },
         "away": {
-          "line": 43.5,
-          "over": 1.98,
-          "under": 2.02
-        }
-      }
-    },
-    {
-      "id": "gw17_m17_293955_293956",
-      "home": "San",
-      "away": "Oscar",
-      "proj_home": 43,
-      "proj_away": 53,
-      "match_odds": {
-        "home": 3.78,
-        "away": 1.36
-      },
-      "ou": {
-        "home": {
           "line": 42.5,
-          "over": 1.99,
-          "under": 2.01
-        },
-        "away": {
-          "line": 53.5,
           "over": 2.07,
           "under": 1.94
         }
@@ -85,64 +85,64 @@
   "top_scorer": [
     {
       "name": "Oscar",
-      "fair_odds": 3.18
+      "fair_odds": 3.1
     },
     {
       "name": "Arda",
-      "fair_odds": 4.94
+      "fair_odds": 4.73
     },
     {
       "name": "Jaxon",
-      "fair_odds": 7.13
+      "fair_odds": 7.23
     },
     {
       "name": "Daniel",
-      "fair_odds": 7.74
+      "fair_odds": 7.73
     },
     {
       "name": "San",
-      "fair_odds": 7.92
+      "fair_odds": 8.7
     },
     {
       "name": "Louis",
-      "fair_odds": 11.4
+      "fair_odds": 11.93
     }
   ],
   "lowest_scorer": [
     {
       "name": "Louis",
-      "fair_odds": 3.48
+      "fair_odds": 3.64
     },
     {
       "name": "San",
-      "fair_odds": 5.22
-    },
-    {
-      "name": "Jaxon",
-      "fair_odds": 5.98
+      "fair_odds": 4.91
     },
     {
       "name": "Daniel",
-      "fair_odds": 6.14
+      "fair_odds": 5.46
+    },
+    {
+      "name": "Jaxon",
+      "fair_odds": 6.06
     },
     {
       "name": "Arda",
-      "fair_odds": 8.79
+      "fair_odds": 9.28
     },
     {
       "name": "Oscar",
-      "fair_odds": 12.87
+      "fair_odds": 15.36
     }
   ],
   "weekly_special": {
-    "id": "special_gw17_boost",
+    "id": "special_gw18_boost",
     "type": "SUPERBOOST",
     "title": "Weekly Superboost",
-    "label": "Oscar to beat San (Boosted)",
+    "label": "Oscar to beat Louis (Boosted)",
     "btnLabel": "Oscar to win",
-    "market": "GW17 Superboost",
-    "old_odds": 1.36,
-    "odds": 1.77,
+    "market": "GW18 Superboost",
+    "old_odds": 1.2,
+    "odds": 1.56,
     "is_boost": true,
     "rule": {
       "kind": "win",
