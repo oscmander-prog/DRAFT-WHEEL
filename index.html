@@ -469,6 +469,16 @@
   function applyEdge(fairOdd, edge) {
     const adjusted = fairOdd * (1 - edge);
     return Math.max(1.01, Math.round(adjusted * 100) / 100);
+    let BOOKIE_MODE = "AUTO";
+
+  function isBookieLocked() {
+    if (BOOKIE_MODE === "LOCKED") return true;
+    if (BOOKIE_MODE === "OPEN") return false;
+    if (DATA && DATA.deadline_time) {
+      return new Date() >= new Date(DATA.deadline_time);
+    }
+    return false;
+  }
   }
 
   async function refreshSharedState() {
@@ -478,6 +488,7 @@
       const json = await res.json();
       SHARED_BETS = (json.bets || []).slice().reverse(); // newest first
       CURRENT_POT = Number(json.current_pot ?? 100);
+      BOOKIE_MODE = String(json.bookie_mode || "AUTO").toUpperCase();
     } catch (err) {
       console.warn("Could not reach Google Sheet API:", err);
     }
@@ -499,6 +510,17 @@
     const maxStake = DATA.max_weekly_stake ?? 5.0;
     const spent = getWeeklySpent(manager, DATA.gameweek);
     const left = Math.max(0, maxStake - spent);
+    const locked = isBookieLocked();
+    const placeBtn = document.getElementById("placeBetBtn");
+     if (locked) {
+     placeBtn.disabled = true;
+     placeBtn.textContent = "Bookies Locked";
+     document.getElementById("gwBadge").textContent = `GW${DATA.gameweek} (LOCKED)`;
+     } else {
+  placeBtn.disabled = false;
+  placeBtn.textContent = "Place Bet";
+  document.getElementById("gwBadge").textContent = `GW${DATA.gameweek}`;
+}
     document.getElementById("remainingPill").innerHTML =
       `Weekly left: <strong>£${left.toFixed(2)}</strong>`;
     document.getElementById("potPill").innerHTML =
