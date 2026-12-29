@@ -112,7 +112,9 @@ def predict_matchups():
 
     # Find the exact deadline timestamp for current_gw
     gw_deadline = None
-    for ev in static_data.get("events", []):
+    events_obj = static_data.get("events", {})
+    events_list = events_obj.get("data", []) if isinstance(events_obj, dict) else events_obj
+    for ev in events_list:
         if ev.get("id") == current_gw:
             gw_deadline = ev.get("deadline_time")  # e.g. "2026-12-26T11:00:00Z"
             break
