@@ -90,7 +90,11 @@ def settle():
         results_to_save[bet["id"]] = {"status": status, "payout": payout}
 
         emoji = "✅" if all_won else "❌"
-        lines.append(f"{emoji} **{bet['manager']}** — £{stake:.2f} @ {float(bet['odds']):.2f} → **£{payout:.2f}** ({status})")
+        legs_summary = " • ".join(leg.get("label", "Unknown") for leg in bet.get("legs", []))
+        lines.append(
+            f"{emoji} **{bet['manager']}** — £{stake:.2f} @ {float(bet['odds']):.2f} → **£{payout:.2f}** ({status})\n"
+            f"   *{legs_summary}*"
+        )
 
     if not results_to_save:
         print("No pending bets belong to a finished GW yet.")
