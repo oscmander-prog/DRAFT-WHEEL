@@ -65,6 +65,11 @@
       border-radius: 999px;
     }
 
+    .gw-badge.locked {
+      background: var(--danger);
+      color: #fff;
+    }
+
     .controls-row {
       max-width: 720px;
       margin: 10px auto 0;
@@ -456,6 +461,7 @@
   let DATA = null;
   let SHARED_BETS = [];
   let CURRENT_POT = 100;
+  let BOOKIE_MODE = "AUTO";
   let slip = []; // { id, groupKey, label, market, odds }
 
   function showToast(msg) {
@@ -469,16 +475,17 @@
   function applyEdge(fairOdd, edge) {
     const adjusted = fairOdd * (1 - edge);
     return Math.max(1.01, Math.round(adjusted * 100) / 100);
-    let BOOKIE_MODE = "AUTO";
+  }
 
   function isBookieLocked() {
     if (BOOKIE_MODE === "LOCKED") return true;
     if (BOOKIE_MODE === "OPEN") return false;
     if (DATA && DATA.deadline_time) {
-      return new Date() >= new Date(DATA.deadline_time);
+      // Automatically lock 2 hours AFTER the FPL deadline
+      const lockTime = new Date(new Date(DATA.deadline_time).getTime() + (2 * 60 * 60 * 1000));
+      return new Date() >= lockTime;
     }
     return false;
-  }
   }
 
   async function refreshSharedState() {
@@ -510,21 +517,26 @@
     const maxStake = DATA.max_weekly_stake ?? 5.0;
     const spent = getWeeklySpent(manager, DATA.gameweek);
     const left = Math.max(0, maxStake - spent);
-    const locked = isBookieLocked();
-    const placeBtn = document.getElementById("placeBetBtn");
-     if (locked) {
-     placeBtn.disabled = true;
-     placeBtn.textContent = "Bookies Locked";
-     document.getElementById("gwBadge").textContent = `GW${DATA.gameweek} (LOCKED)`;
-     } else {
-  placeBtn.disabled = false;
-  placeBtn.textContent = "Place Bet";
-  document.getElementById("gwBadge").textContent = `GW${DATA.gameweek}`;
-}
+
     document.getElementById("remainingPill").innerHTML =
       `Weekly left: <strong>£${left.toFixed(2)}</strong>`;
     document.getElementById("potPill").innerHTML =
       `Pot: <strong>£${CURRENT_POT.toFixed(2)}</strong>`;
+
+    const locked = isBookieLocked();
+    const badge = document.getElementById("gwBadge");
+    const placeBtn = document.getElementById("placeBetBtn");
+    if (locked) {
+      badge.textContent = `GW${DATA.gameweek} (LOCKED)`;
+      badge.classList.add("locked");
+      placeBtn.disabled = true;
+      placeBtn.textContent = "Bookies Locked";
+    } else {
+      badge.textContent = `GW${DATA.gameweek}`;
+      badge.classList.remove("locked");
+      placeBtn.disabled = false;
+      placeBtn.textContent = "Place Bet";
+    }
   }
 
   function toggleSelection(item) {
@@ -616,7 +628,6 @@
   function render() {
     if (!DATA) return;
     const edge = DATA.house_edge ?? 0.05;
-    document.getElementById("gwBadge").textContent = `GW${DATA.gameweek}`;
     document.getElementById("edgePill").innerHTML = `Edge: <strong>${Math.round(edge * 100)}%</strong>`;
 
     const app = document.getElementById("app");
@@ -753,6 +764,11 @@
 
   document.getElementById("placeBetBtn").addEventListener("click", async () => {
     if (!DATA || slip.length === 0) return;
+    if (isBookieLocked()) {
+      showToast("Bookies are locked!");
+      return;
+    }
+
     const manager = getCurrentManager();
     const stake = parseFloat(document.getElementById("stakeInput").value) || 0;
     const maxStake = DATA.max_weekly_stake ?? 5.0;
@@ -777,6 +793,7 @@
       headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({
         gameweek: DATA.gameweek,
+        deadline_time: DATA.deadline_time,
         manager,
         stake,
         odds: getCombinedOdds(),
