@@ -290,7 +290,7 @@ def predict_matchups():
     }
     export_data = {
         "gameweek": current_gw,
-        "deadline_time": gw_deadline
+        "deadline_time": gw_deadline,
         "house_edge": 0.05,
         "max_weekly_stake": 5.0,
         "managers": list(entries.values()),
