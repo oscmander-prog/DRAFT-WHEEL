@@ -1,5 +1,6 @@
 {
   "gameweek": 17,
+  "deadline_time": "2026-12-26T11:00:00Z",
   "house_edge": 0.05,
   "max_weekly_stake": 5.0,
   "managers": [
@@ -18,19 +19,19 @@
       "proj_home": 43,
       "proj_away": 38,
       "match_odds": {
-        "home": 1.6,
-        "away": 2.66
+        "home": 1.59,
+        "away": 2.7
       },
       "ou": {
         "home": {
           "line": 43.5,
-          "over": 2.05,
-          "under": 1.95
+          "over": 2.06,
+          "under": 1.94
         },
         "away": {
           "line": 37.5,
-          "over": 1.95,
-          "under": 2.05
+          "over": 1.99,
+          "under": 2.01
         }
       }
     },
@@ -38,22 +39,22 @@
       "id": "gw17_m17_293954_323822",
       "home": "Arda",
       "away": "Daniel",
-      "proj_home": 48,
+      "proj_home": 47,
       "proj_away": 43,
       "match_odds": {
-        "home": 1.63,
-        "away": 2.58
+        "home": 1.66,
+        "away": 2.52
       },
       "ou": {
         "home": {
           "line": 47.5,
-          "over": 1.99,
-          "under": 2.01
+          "over": 2.04,
+          "under": 1.96
         },
         "away": {
           "line": 42.5,
-          "over": 1.95,
-          "under": 2.05
+          "over": 1.94,
+          "under": 2.06
         }
       }
     },
@@ -61,22 +62,22 @@
       "id": "gw17_m17_293955_293956",
       "home": "San",
       "away": "Oscar",
-      "proj_home": 43,
+      "proj_home": 42,
       "proj_away": 53,
       "match_odds": {
-        "home": 3.7,
-        "away": 1.37
+        "home": 3.78,
+        "away": 1.36
       },
       "ou": {
         "home": {
           "line": 42.5,
-          "over": 1.98,
-          "under": 2.02
+          "over": 2.0,
+          "under": 2.0
         },
         "away": {
           "line": 52.5,
-          "over": 1.96,
-          "under": 2.04
+          "over": 1.95,
+          "under": 2.06
         }
       }
     }
@@ -84,53 +85,53 @@
   "top_scorer": [
     {
       "name": "Oscar",
-      "fair_odds": 3.18
+      "fair_odds": 3.07
     },
     {
       "name": "Arda",
-      "fair_odds": 4.95
-    },
-    {
-      "name": "San",
-      "fair_odds": 7.33
+      "fair_odds": 5.04
     },
     {
       "name": "Jaxon",
-      "fair_odds": 7.47
+      "fair_odds": 7.42
     },
     {
       "name": "Daniel",
-      "fair_odds": 7.53
+      "fair_odds": 7.43
+    },
+    {
+      "name": "San",
+      "fair_odds": 8.17
     },
     {
       "name": "Louis",
-      "fair_odds": 12.36
+      "fair_odds": 11.88
     }
   ],
   "lowest_scorer": [
     {
       "name": "Louis",
-      "fair_odds": 3.59
-    },
-    {
-      "name": "Daniel",
-      "fair_odds": 5.52
+      "fair_odds": 3.57
     },
     {
       "name": "San",
-      "fair_odds": 5.64
+      "fair_odds": 5.46
     },
     {
       "name": "Jaxon",
-      "fair_odds": 5.66
+      "fair_odds": 5.71
+    },
+    {
+      "name": "Daniel",
+      "fair_odds": 5.76
     },
     {
       "name": "Arda",
-      "fair_odds": 8.73
+      "fair_odds": 8.4
     },
     {
       "name": "Oscar",
-      "fair_odds": 13.97
+      "fair_odds": 14.45
     }
   ]
 }
