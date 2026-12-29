@@ -69,7 +69,7 @@
       max-width: 720px;
       margin: 10px auto 0;
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -149,15 +149,13 @@
       font-weight: 700;
     }
 
-    .odds-grid {
+    .odds-grid, .ou-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
 
-    .odds-grid.ou-grid {
-      grid-template-columns: 1fr 1fr;
-    }
+    .ou-row { margin-top: 6px; }
 
     .odds-btn {
       background: var(--card-2);
@@ -188,13 +186,6 @@
       margin-left: 8px;
     }
 
-    .ou-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 6px;
-    }
-
     .ou-subhead {
       font-size: 0.78rem;
       color: var(--text);
@@ -212,7 +203,6 @@
       .specials-grid { grid-template-columns: repeat(3, 1fr); }
     }
 
-    /* Toast notification */
     #toast {
       position: fixed;
       top: 72px;
@@ -231,7 +221,6 @@
       text-align: center;
     }
 
-    /* Floating Bet Slip Bar */
     .slip-bar {
       position: fixed;
       bottom: 0;
@@ -266,12 +255,19 @@
       cursor: pointer;
     }
 
-    .btn-primary:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-reset {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    /* Slip Drawer Modal */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -301,8 +297,6 @@
       align-items: center;
       margin-bottom: 14px;
     }
-
-    .drawer-head h2 { font-size: 1.05rem; }
 
     .close-btn {
       background: var(--card-2);
@@ -374,6 +368,19 @@
       font-size: 0.82rem;
     }
 
+    .placed-bet.WON { border-left-color: var(--accent); }
+    .placed-bet.LOST { border-left-color: var(--danger); }
+    .placed-bet.PENDING { border-left-color: #f5b942; }
+
+    .status-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+      background: var(--bg);
+    }
+
     .muted { color: var(--muted); font-size: 0.85rem; }
     .error-box {
       background: rgba(233, 0, 82, 0.12);
@@ -392,18 +399,19 @@
       FPL Draft Bookie
       <span class="gw-badge" id="gwBadge">Loading...</span>
     </div>
-    <span class="pill" id="edgePill">Edge: <strong>5%</strong></span>
+    <span class="pill" id="potPill">Pot: <strong>£100.00</strong></span>
   </div>
   <div class="controls-row">
     <select id="managerSelect" aria-label="Select manager"></select>
     <span class="pill" id="remainingPill">Weekly left: <strong>£5.00</strong></span>
+    <span class="pill" id="edgePill">Edge: <strong>5%</strong></span>
   </div>
 </header>
 
 <div id="toast"></div>
 
 <main id="app">
-  <div class="card muted">Fetching live odds from <code>gw_odds.json</code>...</div>
+  <div class="card muted">Loading live odds and shared pot...</div>
 </main>
 
 <div class="slip-bar">
@@ -442,9 +450,13 @@
 </div>
 
 <script>
+  // ⬇️ PASTE YOUR GOOGLE APPS SCRIPT /exec URL HERE ⬇️
+  const API_URL = "https://script.google.com/macros/s/AKfycbyaOhPp2AXRXLAqeCiR0khzssj00FeXqvF-qKOnU7k_VjBvzk2bnYKWQlG8YnxmAFOl/exec";
+
   let DATA = null;
+  let SHARED_BETS = [];
+  let CURRENT_POT = 100;
   let slip = []; // { id, groupKey, label, market, odds }
-  const STORAGE_KEY = "fpl_draft_bookie_bets_v1";
 
   function showToast(msg) {
     const t = document.getElementById("toast");
@@ -459,13 +471,16 @@
     return Math.max(1.01, Math.round(adjusted * 100) / 100);
   }
 
-  function getSavedBets() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
-    catch { return []; }
-  }
-
-  function saveBets(bets) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(bets));
+  async function refreshSharedState() {
+    try {
+      const res = await fetch(`${API_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      SHARED_BETS = (json.bets || []).slice().reverse(); // newest first
+      CURRENT_POT = Number(json.current_pot ?? 100);
+    } catch (err) {
+      console.warn("Could not reach Google Sheet API:", err);
+    }
   }
 
   function getCurrentManager() {
@@ -473,9 +488,9 @@
   }
 
   function getWeeklySpent(manager, gw) {
-    return getSavedBets()
-      .filter(b => b.manager === manager && b.gameweek === gw)
-      .reduce((sum, b) => sum + b.stake, 0);
+    return SHARED_BETS
+      .filter(b => b.manager === manager && Number(b.gameweek) === Number(gw))
+      .reduce((sum, b) => sum + Number(b.stake || 0), 0);
   }
 
   function updateRemaining() {
@@ -486,6 +501,8 @@
     const left = Math.max(0, maxStake - spent);
     document.getElementById("remainingPill").innerHTML =
       `Weekly left: <strong>£${left.toFixed(2)}</strong>`;
+    document.getElementById("potPill").innerHTML =
+      `Pot: <strong>£${CURRENT_POT.toFixed(2)}</strong>`;
   }
 
   function toggleSelection(item) {
@@ -546,6 +563,21 @@
   window.removeLeg = function(id) {
     slip = slip.filter(s => s.id !== id);
     render();
+  };
+
+  window.resetAllBets = async function() {
+    if (!confirm("Wipe all bets in the Google Sheet and reset the pot to £100?")) return;
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action: "reset", starting_pot: 100 })
+    });
+    showToast("Reset sent! Refreshing...");
+    setTimeout(async () => {
+      await refreshSharedState();
+      render();
+    }, 1200);
   };
 
   function makeOddsBtn(item) {
@@ -635,21 +667,30 @@
       </div>
     `;
 
-    // Placed bets history on this device
-    const manager = getCurrentManager();
-    const myBets = getSavedBets().filter(b => b.manager === manager && b.gameweek === DATA.gameweek);
-    html += `<div class="section-title">${manager}'s Placed Bets (GW${DATA.gameweek})</div><div class="card">`;
-    if (myBets.length === 0) {
-      html += `<p class="muted">No bets placed yet this Gameweek on this device.</p>`;
+    // Shared League Bets Board
+    html += `<div class="section-title">All League Bets (GW${DATA.gameweek})</div><div class="card">`;
+    const gwBets = SHARED_BETS.filter(b => Number(b.gameweek) === Number(DATA.gameweek));
+    if (gwBets.length === 0) {
+      html += `<p class="muted">No bets placed yet this Gameweek.</p>`;
     } else {
-      html += myBets.map(b => `
-        <div class="placed-bet">
-          <div><strong>£${b.stake.toFixed(2)} @ ${b.odds.toFixed(2)}</strong> → Potential return <strong>£${(b.stake * b.odds).toFixed(2)}</strong></div>
-          <div class="leg-meta">${b.legs.map(l => l.label).join(" • ")}</div>
-        </div>
-      `).join("");
+      html += gwBets.map(b => {
+        const status = b.status || "PENDING";
+        const legsText = (b.legs || []).map(l => l.label).join(" • ");
+        const ret = Number(b.potential_return || (Number(b.stake) * Number(b.odds)));
+        return `
+          <div class="placed-bet ${status}">
+            <div>
+              <strong>${b.manager}</strong> — £${Number(b.stake).toFixed(2)} @ ${Number(b.odds).toFixed(2)} → <strong>£${ret.toFixed(2)}</strong>
+              <span class="status-tag">${status}</span>
+            </div>
+            <div class="leg-meta">${legsText}</div>
+          </div>
+        `;
+      }).join("");
     }
-    html += `</div>`;
+    html += `<div style="margin-top:12px; display:flex; justify-content:flex-end;">
+      <button class="btn-reset" onclick="resetAllBets()">Reset Test Bets & Pot</button>
+    </div></div>`;
 
     app.innerHTML = html;
     updateSlipUI();
@@ -658,7 +699,6 @@
 
   async function init() {
     try {
-      // Cache-busting query string ensures GitHub Pages always fetches the latest gw_odds.json
       const resp = await fetch(`./gw_odds.json?t=${Date.now()}`, { cache: "no-store" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       DATA = await resp.json();
@@ -667,6 +707,7 @@
       sel.innerHTML = DATA.managers.map(m => `<option value="${m}">${m}</option>`).join("");
       sel.addEventListener("change", () => { slip = []; render(); });
 
+      await refreshSharedState();
       render();
     } catch (err) {
       document.getElementById("gwBadge").textContent = "Offline";
@@ -688,7 +729,7 @@
   });
   document.getElementById("stakeInput").addEventListener("input", updateSlipUI);
 
-  document.getElementById("placeBetBtn").addEventListener("click", () => {
+  document.getElementById("placeBetBtn").addEventListener("click", async () => {
     if (!DATA || slip.length === 0) return;
     const manager = getCurrentManager();
     const stake = parseFloat(document.getElementById("stakeInput").value) || 0;
@@ -704,21 +745,34 @@
       return;
     }
 
-    const bets = getSavedBets();
-    bets.unshift({
-      manager,
-      gameweek: DATA.gameweek,
-      stake,
-      odds: getCombinedOdds(),
-      legs: slip.map(s => ({ label: s.label, odds: s.odds })),
-      placedAt: new Date().toISOString()
+    const btn = document.getElementById("placeBetBtn");
+    btn.disabled = true;
+    btn.textContent = "Placing...";
+
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        gameweek: DATA.gameweek,
+        manager,
+        stake,
+        odds: getCombinedOdds(),
+        potential_return: stake * getCombinedOdds(),
+        legs: slip.map(s => ({ id: s.id, label: s.label, odds: s.odds }))
+      })
     });
-    saveBets(bets);
 
     slip = [];
     document.getElementById("slipDrawer").classList.remove("open");
-    showToast(`Bet placed for ${manager}!`);
-    render();
+    btn.disabled = false;
+    btn.textContent = "Place Bet";
+    showToast(`Bet placed for ${manager}! Syncing pot...`);
+
+    setTimeout(async () => {
+      await refreshSharedState();
+      render();
+    }, 1200);
   });
 
   init();
