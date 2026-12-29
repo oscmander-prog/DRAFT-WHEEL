@@ -61,7 +61,22 @@ def settle():
         for leg in bet.get("legs", []):
             lid = leg.get("id", "")
             label = leg.get("label", "")
-
+        rule = leg.get("rule")
+            if rule:
+                kind = rule.get("kind")
+                mgr = rule.get("manager")
+                if kind == "win":
+                    won = mgr in info["winners"]
+                elif kind == "over":
+                    won = info["scores"].get(mgr, -1) > float(rule["line"])
+                elif kind == "under":
+                    won = info["scores"].get(mgr, 999) < float(rule["line"])
+                elif kind == "lose_by":
+                    opp = rule.get("opponent")
+                    won = (info["scores"].get(opp, 0) - info["scores"].get(mgr, 0)) > float(rule["margin"])
+                else:
+                    won = False
+            elif lid.startswith("top_"):
             if lid.startswith("top_"):
                 name = lid.replace("top_", "")
                 won = name in info["top"]
