@@ -332,7 +332,7 @@ def predict_matchups():
                 "away": {"line": ou2, "over": to_odds(1.0 - u_prob2), "under": to_odds(u_prob2)},
             },
         })
-   import random
+   
     # Seed by GW so re-running the script in the same GW gives the same special
     rng = random.Random(current_gw * 100 + 55369)
 
