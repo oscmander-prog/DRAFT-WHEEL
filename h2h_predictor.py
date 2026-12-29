@@ -332,6 +332,109 @@ def predict_matchups():
                 "away": {"line": ou2, "over": to_odds(1.0 - u_prob2), "under": to_odds(u_prob2)},
             },
         })
+   import random
+    # Seed by GW so re-running the script in the same GW gives the same special
+    rng = random.Random(current_gw * 100 + 55369)
+
+    special_mode = rng.choice(["boost", "unique"])
+    weekly_special = None
+
+    if special_mode == "boost" and export_data["fixtures"]:
+        # Pick the shortest-priced Moneyline favorite (classic Superboost)
+        candidates = []
+        for fx in export_data["fixtures"]:
+            candidates.append((fx["match_odds"]["home"], fx["home"], fx["away"], f"{fx['id']}_home"))
+            candidates.append((fx["match_odds"]["away"], fx["away"], fx["home"], f"{fx['id']}_away"))
+        candidates.sort(key=lambda x: x[0])
+        fair_odd, fav_name, opp_name, ref_id = candidates[0]
+
+        # Boost by +30% (e.g. 1.35 -> 1.76) so it beats the market
+        boosted_odd = round(max(fair_odd + 0.20, fair_odd * 1.30), 2)
+
+        weekly_special = {
+            "id": f"special_gw{current_gw}_boost",
+            "type": "SUPERBOOST",
+            "title": "Weekly Superboost",
+            "label": f"{fav_name} to beat {opp_name} (Boosted)",
+            "btnLabel": f"{fav_name} to win",
+            "market": f"GW{current_gw} Superboost",
+            "old_odds": fair_odd,
+            "odds": boosted_odd,
+            "is_boost": True,
+            # Structured metadata so settle_bets.py grades it automatically
+            "rule": {"kind": "win", "manager": fav_name}
+        }
+    else:
+        # Pick a funny unique prop
+        prop_type = rng.choice(["under_low", "over_high", "margin"])
+
+        if prop_type == "under_low":
+            eid = low_order[0]
+            name = entries[eid]
+            proj = proj_map[eid]
+            line = float(max(19.5, round(proj - 16) - 0.5))  # e.g. 21.5 or 19.5
+            prob = normal_cdf((line - proj) / team_std)
+            fair_odd = to_odds(max(prob, 0.02))
+            weekly_special = {
+                "id": f"special_gw{current_gw}_under_low",
+                "type": "UNIQUE SPECIAL",
+                "title": "Disasterclass Special",
+                "label": f"{name} to score Under {line} pts",
+                "btnLabel": f"Under {line} pts",
+                "market": f"GW{current_gw} Special",
+                "odds": fair_odd,
+                "is_boost": False,
+                "rule": {"kind": "under", "manager": name, "line": line}
+            }
+        elif prop_type == "over_high":
+            eid = top_order[0]
+            name = entries[eid]
+            proj = proj_map[eid]
+            line = float(max(69.5, round(proj + 20) + 0.5))  # e.g. 72.5 or 79.5
+            prob = 1.0 - normal_cdf((line - proj) / team_std)
+            fair_odd = to_odds(max(prob, 0.02))
+            weekly_special = {
+                "id": f"special_gw{current_gw}_over_high",
+                "type": "UNIQUE SPECIAL",
+                "title": "Haul Alert Special",
+                "label": f"{name} to score Over {line} pts",
+                "btnLabel": f"Over {line} pts",
+                "market": f"GW{current_gw} Special",
+                "odds": fair_odd,
+                "is_boost": False,
+                "rule": {"kind": "over", "manager": name, "line": line}
+            }
+        else:
+            # Demolition: biggest favorite to lose/win by Z+ points
+            fx_sorted = sorted(
+                export_data["fixtures"],
+                key=lambda fx: abs(fx["proj_home"] - fx["proj_away"]),
+                reverse=True
+            )
+            fx = fx_sorted[0]
+            if fx["proj_home"] >= fx["proj_away"]:
+                fav, dog = fx["home"], fx["away"]
+                diff = fx["proj_home"] - fx["proj_away"]
+            else:
+                fav, dog = fx["away"], fx["home"]
+                diff = fx["proj_away"] - fx["proj_home"]
+            margin = float(max(14.5, round(diff + 12) + 0.5))  # e.g. 22.5
+            prob = 1.0 - normal_cdf((margin - diff) / std_diff)
+            fair_odd = to_odds(max(prob, 0.02))
+            weekly_special = {
+                "id": f"special_gw{current_gw}_margin",
+                "type": "UNIQUE SPECIAL",
+                "title": "Demolition Special",
+                "label": f"{dog} to lose by over {margin} pts",
+                "btnLabel": f"Lose by >{margin}",
+                "market": f"GW{current_gw} Special",
+                "odds": fair_odd,
+                "is_boost": False,
+                "rule": {"kind": "lose_by", "manager": dog, "opponent": fav, "margin": margin}
+            }
+
+    export_data["weekly_special"] = weekly_special
+
 
     with open("gw_odds.json", "w") as f:
         json.dump(export_data, f, indent=2)
