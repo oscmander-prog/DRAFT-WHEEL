@@ -394,6 +394,25 @@
       padding: 16px;
       text-align: center;
     }
+    .special-card {
+  background: linear-gradient(135deg, #2a1808 0%, #1b0f24 100%);
+  border: 1.5px solid #ffb703;
+}
+.special-badge {
+  background: #ffb703;
+  color: #0f0714;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+}
+.old-odd {
+  text-decoration: line-through;
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-right: 6px;
+}
   </style>
 </head>
 <body>
@@ -631,6 +650,39 @@
     document.getElementById("edgePill").innerHTML = `Edge: <strong>${Math.round(edge * 100)}%</strong>`;
 
     const app = document.getElementById("app");
+    let html = "";
+if (DATA.weekly_special) {
+  const sp = DATA.weekly_special;
+  const finalOdd = sp.is_boost ? sp.odds : applyEdge(sp.odds, edge);
+  const spItem = {
+    id: sp.id,
+    groupKey: "weekly_special",
+    btnLabel: sp.btnLabel,
+    label: sp.label,
+    market: sp.market,
+    odds: finalOdd,
+    rule: sp.rule // passed through to Google Sheet so settle_bets.py grades it!
+  };
+  const isSel = slip.some(s => s.id === spItem.id);
+  const jsonAttr = JSON.stringify(spItem).replace(/"/g, "&quot;");
+  const oldHtml = sp.old_odds ? `<span class="old-odd">${Number(sp.old_odds).toFixed(2)}</span>` : "";
+
+  html += `
+    <div class="section-title">Featured Market</div>
+    <div class="card special-card">
+      <div class="fixture-head" style="border-bottom-color: rgba(255,183,3,0.3);">
+        <span>${sp.title}</span>
+        <span class="special-badge">${sp.type}</span>
+      </div>
+      <div class="muted" style="margin-bottom:10px; color:#f5f2f7;">${sp.label}</div>
+      <button class="odds-btn ${isSel ? "selected" : ""}" style="width:100%;" onclick="toggleSelection(${jsonAttr})">
+        <span class="sel-name">${sp.btnLabel}</span>
+        <span class="sel-odd">${oldHtml}${finalOdd.toFixed(2)}</span>
+      </button>
+    </div>
+  `;
+}
+html += `<div class="section-title">Matchups</div>`;
     let html = `<div class="section-title">Matchups</div>`;
 
     DATA.fixtures.forEach(fx => {
@@ -798,7 +850,7 @@
         stake,
         odds: getCombinedOdds(),
         potential_return: stake * getCombinedOdds(),
-        legs: slip.map(s => ({ id: s.id, label: s.label, odds: s.odds }))
+legs: slip.map(s => ({ id: s.id, label: s.label, odds: s.odds, rule: s.rule || null }))
       })
     });
 
