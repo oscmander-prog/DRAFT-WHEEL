@@ -104,7 +104,12 @@ def calculate_player_base_score(p):
     return (form * 0.45) + (ppg * 0.25) + (ict_scaled * 0.20) + (underlying * 0.10)
 
 def predict_matchups()
-
+# Find the exact deadline timestamp for current_gw
+    gw_deadline = None
+    for ev in static_data.get("events", []):
+        if ev.get("id") == current_gw:
+            gw_deadline = ev.get("deadline_time")  # e.g. "2026-12-26T11:00:00Z"
+            break
     current_gw, is_finished, waivers_processed = get_game_status()
     if not should_run(current_gw, is_finished, waivers_processed):
         sys.exit(0)
