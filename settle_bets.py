@@ -3,7 +3,7 @@ import sys
 import requests
 
 LEAGUE_ID = os.getenv("FPL_DRAFT_LEAGUE_ID", "55369")
-BOOKIE_API_URL = os.getenv("https://script.google.com/macros/s/AKfycbyaOhPp2AXRXLAqeCiR0khzssj00FeXqvF-qKOnU7k_VjBvzk2bnYKWQlG8YnxmAFOl/exec")  # Add your Apps Script /exec URL as a GitHub Secret
+BOOKIE_API_URL = os.getenv("BOOKIE_API_URL")  # Add your Apps Script /exec URL as a GitHub Secret
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 
 def settle():
