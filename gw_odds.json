@@ -85,33 +85,33 @@
   "top_scorer": [
     {
       "name": "Oscar",
-      "fair_odds": 3.28
+      "fair_odds": 3.18
     },
     {
       "name": "Arda",
-      "fair_odds": 4.85
-    },
-    {
-      "name": "Daniel",
-      "fair_odds": 6.78
+      "fair_odds": 4.94
     },
     {
       "name": "Jaxon",
-      "fair_odds": 7.59
+      "fair_odds": 7.13
+    },
+    {
+      "name": "Daniel",
+      "fair_odds": 7.74
     },
     {
       "name": "San",
-      "fair_odds": 7.9
+      "fair_odds": 7.92
     },
     {
       "name": "Louis",
-      "fair_odds": 12.1
+      "fair_odds": 11.4
     }
   ],
   "lowest_scorer": [
     {
       "name": "Louis",
-      "fair_odds": 3.47
+      "fair_odds": 3.48
     },
     {
       "name": "San",
@@ -119,19 +119,19 @@
     },
     {
       "name": "Jaxon",
-      "fair_odds": 5.73
+      "fair_odds": 5.98
     },
     {
       "name": "Daniel",
-      "fair_odds": 5.99
+      "fair_odds": 6.14
     },
     {
       "name": "Arda",
-      "fair_odds": 9.5
+      "fair_odds": 8.79
     },
     {
       "name": "Oscar",
-      "fair_odds": 13.65
+      "fair_odds": 12.87
     }
   ],
   "weekly_special": {
