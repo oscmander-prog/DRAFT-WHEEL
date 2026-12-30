@@ -9,10 +9,10 @@ from PIL import Image, ImageDraw, ImageFont
 from google import genai
 from google.genai import types
 
-# --- YOUR 6 TEAM IDs ---
+# --- 6 TEAM IDs ---
 TEAM_IDS = [291270, 320667, 291268, 291269, 291267, 291266]
 
-# Players who are permanently immune from the Wheel of Doom
+# exclude
 EXCLUDED_NAMES = {"dasilva"}
 
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
@@ -21,8 +21,8 @@ LAST_GW_FILE = "last_gw.txt"
 
 FALLBACK_ROASTS = [
     "Pack your bags, the wheel has spoken.",
-    "Time to hit the waivers and pray.",
-    "Brutal luck. Good luck explaining this to the fans.",
+    "Goooood waiver that.",
+    "Hooning.",
     "Absolute scenes in the dressing room.",
     "Another victim claimed by the Wheel of Doom.",
 ]
@@ -72,7 +72,7 @@ def get_current_gw_status(static_data):
 
 
 def should_run(current_gw, is_finished):
-    # Allow the manual "Run workflow" button to force a spin anytime
+    # solved
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
         return True
 
