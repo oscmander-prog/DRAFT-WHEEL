@@ -1,6 +1,6 @@
 {
-  "gameweek": 18,
-  "deadline_time": "2026-12-29T18:00:00Z",
+  "gameweek": 19,
+  "deadline_time": "2027-01-01T18:30:00Z",
   "house_edge": 0.05,
   "max_weekly_stake": 5.0,
   "managers": [
@@ -13,14 +13,37 @@
   ],
   "fixtures": [
     {
-      "id": "gw18_m18_323822_293952",
-      "home": "Daniel",
-      "away": "Jaxon",
-      "proj_home": 43,
-      "proj_away": 44,
+      "id": "gw19_m19_293952_293954",
+      "home": "Jaxon",
+      "away": "Arda",
+      "proj_home": 44,
+      "proj_away": 52,
       "match_odds": {
-        "home": 2.11,
-        "away": 1.9
+        "home": 3.19,
+        "away": 1.46
+      },
+      "ou": {
+        "home": {
+          "line": 43.5,
+          "over": 1.94,
+          "under": 2.07
+        },
+        "away": {
+          "line": 51.5,
+          "over": 1.94,
+          "under": 2.07
+        }
+      }
+    },
+    {
+      "id": "gw19_m19_293955_293953",
+      "home": "San",
+      "away": "Louis",
+      "proj_home": 43,
+      "proj_away": 39,
+      "match_odds": {
+        "home": 1.65,
+        "away": 2.55
       },
       "ou": {
         "home": {
@@ -29,124 +52,101 @@
           "under": 1.95
         },
         "away": {
-          "line": 44.5,
-          "over": 2.05,
-          "under": 1.95
+          "line": 38.5,
+          "over": 1.99,
+          "under": 2.01
         }
       }
     },
     {
-      "id": "gw18_m18_293953_293956",
-      "home": "Louis",
-      "away": "Oscar",
-      "proj_home": 38,
-      "proj_away": 54,
+      "id": "gw19_m19_293956_323822",
+      "home": "Oscar",
+      "away": "Daniel",
+      "proj_home": 51,
+      "proj_away": 43,
       "match_odds": {
-        "home": 6.07,
-        "away": 1.2
+        "home": 1.48,
+        "away": 3.1
       },
       "ou": {
         "home": {
-          "line": 37.5,
-          "over": 1.95,
-          "under": 2.05
-        },
-        "away": {
-          "line": 54.5,
-          "over": 2.07,
-          "under": 1.94
-        }
-      }
-    },
-    {
-      "id": "gw18_m18_293954_293955",
-      "home": "Arda",
-      "away": "San",
-      "proj_home": 49,
-      "proj_away": 42,
-      "match_odds": {
-        "home": 1.52,
-        "away": 2.91
-      },
-      "ou": {
-        "home": {
-          "line": 48.5,
+          "line": 50.5,
           "over": 1.97,
           "under": 2.03
         },
         "away": {
-          "line": 42.5,
-          "over": 2.07,
-          "under": 1.94
+          "line": 43.5,
+          "over": 2.04,
+          "under": 1.96
         }
       }
     }
   ],
   "top_scorer": [
     {
-      "name": "Oscar",
-      "fair_odds": 3.1
+      "name": "Arda",
+      "fair_odds": 3.63
     },
     {
-      "name": "Arda",
-      "fair_odds": 4.73
+      "name": "Oscar",
+      "fair_odds": 4.03
     },
     {
       "name": "Jaxon",
-      "fair_odds": 7.23
+      "fair_odds": 7.31
     },
     {
       "name": "Daniel",
-      "fair_odds": 7.73
+      "fair_odds": 7.63
     },
     {
       "name": "San",
-      "fair_odds": 8.7
+      "fair_odds": 7.74
     },
     {
       "name": "Louis",
-      "fair_odds": 11.93
+      "fair_odds": 12.7
     }
   ],
   "lowest_scorer": [
     {
       "name": "Louis",
-      "fair_odds": 3.64
+      "fair_odds": 3.6
     },
     {
       "name": "San",
-      "fair_odds": 4.91
+      "fair_odds": 5.25
     },
     {
       "name": "Daniel",
-      "fair_odds": 5.46
+      "fair_odds": 5.4
     },
     {
       "name": "Jaxon",
-      "fair_odds": 6.06
-    },
-    {
-      "name": "Arda",
-      "fair_odds": 9.28
+      "fair_odds": 5.91
     },
     {
       "name": "Oscar",
-      "fair_odds": 15.36
+      "fair_odds": 10.69
+    },
+    {
+      "name": "Arda",
+      "fair_odds": 11.98
     }
   ],
   "weekly_special": {
-    "id": "special_gw18_boost",
-    "type": "SUPERBOOST",
-    "title": "Weekly Superboost",
-    "label": "Oscar to beat Louis (Boosted)",
-    "btnLabel": "Oscar to win",
-    "market": "GW18 Superboost",
-    "old_odds": 1.2,
-    "odds": 1.56,
-    "is_boost": true,
+    "id": "special_gw19_over_high",
+    "type": "UNIQUE SPECIAL",
+    "title": "Haul Alert Special",
+    "label": "Arda to score Over 72.5 pts",
+    "btnLabel": "Over 72.5 pts",
+    "market": "GW19 Special",
+    "odds": 26.02,
+    "is_boost": false,
     "rule": {
-      "kind": "win",
-      "manager": "Oscar"
+      "kind": "over",
+      "manager": "Arda",
+      "line": 72.5
     }
   }
 }
